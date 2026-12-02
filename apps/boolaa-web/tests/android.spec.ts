@@ -45,7 +45,7 @@ test("signed out: /android shows the download, version, requirements and both fi
   await expect(page.getByTestId("android-apk-sha256")).toHaveText(latest.sha256 as string);
   await expect(page.getByTestId("android-cert-sha256")).toHaveText(latest.certSha256 as string);
   await expect(page.getByTestId("android-steps").locator("li")).toHaveCount(3);
-  await expect(page.getByTestId("android-download-ios")).toContainText("Coming soon");
+  await expect(page.getByTestId("android-download-ios")).toHaveAttribute("href", "https://apps.apple.com/app/id6838449182");
 
   // Copy puts the exact value on the clipboard.
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

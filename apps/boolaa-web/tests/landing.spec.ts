@@ -148,10 +148,10 @@ test("the landing shows real app screenshots in the visitor's language and colou
     await expect(page.locator('#features .phone img:not([alt=""])')).toHaveCount(5);
     await expect(page.locator('.phone img[loading="lazy"]')).toHaveCount((await page.locator(".phone img").count()) - 1);
   }
-  // "Open in browser" and the Android page (APK) work today; iOS is plain text until the app is live.
+  // All three are live: the browser, the Android page (APK) and the App Store listing.
   await expect(page.getByTestId("download-web")).toHaveAttribute("href", "/register");
   await expect(page.getByTestId("download-android")).toHaveAttribute("href", "/android");
   await expect(page.getByTestId("download-android")).not.toContainText("Coming soon");
-  await expect(page.getByTestId("download-ios")).toContainText("Coming soon");
-  await expect(page.getByTestId("download-ios")).not.toHaveAttribute("href", /.*/);
+  await expect(page.getByTestId("download-ios")).toHaveAttribute("href", "https://apps.apple.com/app/id6838449182");
+  await expect(page.getByTestId("download-ios")).not.toContainText("Coming soon");
 });

@@ -23,7 +23,7 @@ export const SITE_URL = (() => {
  *  - APP_STORE_URL: the App Store listing, once the iOS app is approved.
  *  - ANDROID_URL: the /android page (signed APK download, src/app/android).
  */
-export const APP_STORE_URL: string | null = null;
+export const APP_STORE_URL: string | null = "https://apps.apple.com/app/id6838449182";
 export const ANDROID_URL: string | null = "/android";
 
 /**
