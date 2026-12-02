@@ -154,4 +154,7 @@ test("the landing shows real app screenshots in the visitor's language and colou
   await expect(page.getByTestId("download-android")).not.toContainText("Coming soon");
   await expect(page.getByTestId("download-ios")).toHaveAttribute("href", "https://apps.apple.com/app/id6838449182");
   await expect(page.getByTestId("download-ios")).not.toContainText("Coming soon");
+  // The hero repeats both store buttons above the fold.
+  await expect(page.getByTestId("hero-download-ios")).toHaveAttribute("href", "https://apps.apple.com/app/id6838449182");
+  await expect(page.getByTestId("hero-download-android")).toHaveAttribute("href", "/android");
 });

@@ -124,6 +124,10 @@ export default async function Landing() {
                   <KeyRound size={18} strokeWidth={2.4} /> {t("ctaSecondary")}
                 </Link>
               </div>
+              <div className="mt-3 grid max-w-xl gap-3 sm:grid-cols-2">
+                <StoreButton href={APP_STORE_URL} label={t("heroIos")} soon={t("comingSoon")} testId="hero-download-ios" />
+                <StoreButton href={ANDROID_URL} label={t("heroAndroid")} soon={t("comingSoon")} testId="hero-download-android" />
+              </div>
               <p className="mt-4 text-sm text-muted">{t("heroNote")}</p>
               <p className="mt-1 flex items-start gap-1.5 text-sm text-muted">
                 <Smartphone size={15} strokeWidth={2.4} className="mt-0.5 shrink-0" aria-hidden /> {t("heroApps")}
