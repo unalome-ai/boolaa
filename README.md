@@ -15,7 +15,6 @@
 | `apps/boolaa-ios` | Native iOS app | SwiftUI, supabase-swift, String Catalogs (xcodegen) |
 | `apps/boolaa-android` | Native Android app (downloaded from boolaa.ro) | Kotlin, Jetpack Compose, supabase-kt |
 | `supabase/` | Backend: schema, RLS, RPCs, Edge Functions, tests | Supabase (Postgres, Auth, Storage, Realtime) |
-| `apps/boolaa` | Legacy Expo prototype, kept as a reference only | Expo / React Native |
 
 ## Docs
 

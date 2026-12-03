@@ -88,6 +88,6 @@ Status: ✅ done · 🔄 in progress · ⬜ not started. Rows are grouped by pha
 - ✅ **Data export (GDPR right of access)**: "Download my data" on web, iOS and Android behind an emailed `sensitive_action` code (`export_data`, always required, same session, 10 min), 1 export per hour; RPC `export_my_data()` (own rows only; reports about the user, who blocked them, others' content and secrets left out, reasons in the file) + Edge Function `data-export` (JSON file, 7-day signed URLs for every photo since `20261123210000_private_photos.sql`; no ZIP: Edge Function CPU/memory limits); privacy policy updated in 5 languages; migration `20261123200000_data_export.sql`, `supabase/tests/data_export.test.ts` (spec "Data export", `docs/moderation.md` for access requests about reports). **At release:** deploy the migration, `supabase functions deploy data-export` and redeploy `device-code` (see Release checklist).
 
 ## Housekeeping
-- ⬜ Delete the legacy Expo app (`apps/boolaa`), `docker-compose.yml` and `supabase/Dockerfile`. ✅ Root README rewritten; repo public (Apache 2.0).
-- ⬜ Remove the dead Unalome types in `packages/supabase-config`, or delete the package.
+- ✅ Deleted the legacy Expo app (`apps/boolaa`), `docker-compose.yml` and `supabase/Dockerfile`. ✅ Root README rewritten; repo public (Apache 2.0).
+- ✅ Deleted `packages/supabase-config` (dead Unalome types).
 - ⬜ Upgrade the Supabase CLI (v2.75 → v3.x).
