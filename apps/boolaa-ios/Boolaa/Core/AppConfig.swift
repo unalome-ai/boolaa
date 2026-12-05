@@ -34,6 +34,6 @@ struct AppConfig: Sendable {
         if let raw = bundle.infoDictionary?["WebBaseURL"] as? String, let url = URL(string: raw), url.scheme != nil, url.host() != nil {
             return url
         }
-        return URL(string: "https://boolaa.app")!
+        return URL(string: "https://boolaa.ro")!
     }
 }

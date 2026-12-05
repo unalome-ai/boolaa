@@ -43,7 +43,7 @@ Status: ✅ done · 🔄 in progress · ⬜ not started. Rows are grouped by pha
 - ✅ **Git repository** and **Remote** (`unalome-ai/boolaa`). ⬜ and **CI**: build, lint and test all 3 apps, and run migrations against a fresh database.
 - ✅ **Hosted Supabase project** (Zurich; `boolaa.ro`): run the migrations, set up the storage buckets, auth settings, backups (PITR) and the redirect URLs.
 - ⬜ **Separate staging and production environments.** Never run `seed.sql` in production.
-- ✅ **Domain**: landing page and web app (e.g. boolaa.app), with legal URLs that never change.
+- ✅ **Domain**: landing page and web app (boolaa.ro), with legal URLs that never change.
 - ✅ **Web hosting** (DigitalOcean App Platform, Frankfurt), with environment variables and preview deploys.
 - ⬜ **iOS**:
   - Apple Developer account, bundle ID, signing and the App Store Connect record.

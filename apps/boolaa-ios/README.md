@@ -25,7 +25,7 @@ URL schemes (Info.plist, from `project.yml`): `ro.boolaa.app` for the OAuth / em
 `ro.boolaa.app://auth/callback` (PKCE) and the reversed Google iOS client ID for Google Sign-In. `GIDClientID` is the
 iOS client and `GIDServerClientID` the web client (`docs/oauth-clients.md`; public identifiers, not secrets).
 
-`WEB_BASE_URL` (Info.plist `WebBaseURL`) is the web app that serves `/privacy` and `/terms` (opened in `SFSafariViewController` with `?lang=<app language>`): `http:/$()/localhost:3200` locally, `https:/$()/boolaa.app` by default.
+`WEB_BASE_URL` (Info.plist `WebBaseURL`) is the web app that serves `/privacy` and `/terms` (opened in `SFSafariViewController` with `?lang=<app language>`): `http:/$()/localhost:3200` locally, `https:/$()/boolaa.ro` by default.
 
 ## Build / test
 
