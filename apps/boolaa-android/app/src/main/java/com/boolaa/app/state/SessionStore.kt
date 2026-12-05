@@ -91,6 +91,8 @@ data class SessionState(
     val suspension: Suspension? = null,
     /** A bubble whose join request was just approved: its Home plays the "You're in" cheer once (§8.4). */
     val welcomeBubbleId: String? = null,
+    /** A bubble the user just created: its Home opens the invite sheet once (docs/boolaa-spec.md "Invite links"). */
+    val inviteSheetBubbleId: String? = null,
 ) {
     val blockedIds: Set<String> get() = blocks.mapTo(mutableSetOf()) { it.blockedId }
     val route: AppRoute
@@ -125,6 +127,9 @@ class SessionStore(
      */
     private val _pendingInvite = MutableStateFlow(prefs.getString(KEY_INVITE, null))
     val pendingInvite: StateFlow<String?> = _pendingInvite.asStateFlow()
+    /** The inviter's first name from the opened link's `?from=` (already sanitised; a display label only). */
+    private val _pendingInviteFrom = MutableStateFlow(prefs.getString(KEY_INVITE_FROM, null))
+    val pendingInviteFrom: StateFlow<String?> = _pendingInviteFrom.asStateFlow()
     private val auth get() = api.client.auth
     private val mutex = Mutex()
     private val gateMutex = Mutex()
@@ -392,7 +397,7 @@ class SessionStore(
         onSignedOut?.invoke()
         _state.update {
             it.copy(userId = null, email = null, profile = null, memberships = null,
-                pendingRequests = emptyList(), blocks = emptyList(), isRestoringSession = false,
+                pendingRequests = emptyList(), blocks = emptyList(), isRestoringSession = false, inviteSheetBubbleId = null,
                 deviceGate = DeviceGate.CHECKING, needsAgeConfirmation = false, recoveringPassword = false, deviceCodeSentAt = null,
                 // The "can't sign in" screen outlives the (refused) session; a real suspension belongs to the session.
                 suspension = it.suspension?.takeIf { s -> s.kind == Suspension.Kind.SIGN_IN_BLOCKED })
@@ -452,6 +457,18 @@ class SessionStore(
     fun takeWelcome(bubbleId: String): Boolean {
         var taken = false
         _state.update { if (it.welcomeBubbleId == bubbleId) { taken = true; it.copy(welcomeBubbleId = null) } else it }
+        return taken
+    }
+
+    /** Home of [bubbleId] opens the invite sheet once (after create_bubble; also the DEBUG `open=invite` hook). */
+    fun markInviteSheet(bubbleId: String) {
+        _state.update { it.copy(inviteSheetBubbleId = bubbleId) }
+    }
+
+    /** True once for the bubble that was just created; Home then opens the invite sheet, never again. */
+    fun takeInviteSheet(bubbleId: String): Boolean {
+        var taken = false
+        _state.update { if (it.inviteSheetBubbleId == bubbleId) { taken = true; it.copy(inviteSheetBubbleId = null) } else it }
         return taken
     }
 
@@ -625,6 +642,7 @@ class SessionStore(
     suspend fun createBubble(name: String, description: String?, maxSize: Int) {
         val bubble = api.createBubble(name, description, maxSize)
         selectBubble(bubble.id)
+        markInviteSheet(bubble.id)
         reload()
     }
 
@@ -637,14 +655,18 @@ class SessionStore(
     // Invite links
 
     /** An opened invite link; the preview shows once the user is in Onboarding or Main. */
-    fun openInvite(code: String) {
-        prefs.edit().putString(KEY_INVITE, code).apply()
+    fun openInvite(code: String, from: String? = null) {
+        prefs.edit().putString(KEY_INVITE, code).apply {
+            if (from == null) remove(KEY_INVITE_FROM) else putString(KEY_INVITE_FROM, from)
+        }.apply()
+        _pendingInviteFrom.value = from
         _pendingInvite.value = code
     }
 
     fun clearInvite() {
-        prefs.edit().remove(KEY_INVITE).apply()
+        prefs.edit().remove(KEY_INVITE).remove(KEY_INVITE_FROM).apply()
         _pendingInvite.value = null
+        _pendingInviteFrom.value = null
     }
 
     suspend fun invitePreview(code: String) = api.invitePreview(code)
@@ -746,6 +768,7 @@ class SessionStore(
     companion object {
         private const val KEY_BUBBLE = "boolaa.currentBubbleID"
         private const val KEY_INVITE = "boolaa.pendingInvite"
+        private const val KEY_INVITE_FROM = "boolaa.pendingInviteFrom"
 
         /** A bubble that was a pending request and is now an approved membership (null on the first load). */
         fun admittedBubble(previousPending: List<JoinRequest>, previousMembers: List<BubbleMember>?, now: List<BubbleMember>): String? {

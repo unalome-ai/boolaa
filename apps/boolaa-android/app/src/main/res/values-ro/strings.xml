@@ -390,4 +390,10 @@
     <string name="widget_desc_requests">Oamenii care așteaptă aprobarea ta ca să intre.</string>
     <string name="widget_desc_food">Cea mai nouă mâncare împărțită în bula ta.</string>
     <string name="widget_desc_overview">Chatul, următorul eveniment, cererile de alăturare și mâncarea din bula ta, dintr-o privire.</string>
+    <!-- Invite button on Home + invite sheet; inviter name in links (Dec 2026) -->
+    <string name="invite_action">Invită</string>
+    <string name="invite_sheet_title">Invită prieteni</string>
+    <string name="invite_sheet_body">Oricine are linkul sau codul poate cere să intre. Membrii aprobă fiecare cerere.</string>
+    <string name="invite_alone_hint">Deocamdată ești doar tu aici. Invită-ți prietenii!</string>
+    <string name="invite_invited_to_bubble">%1$s te-a invitat în bula „%2$s”.</string>
 </resources>

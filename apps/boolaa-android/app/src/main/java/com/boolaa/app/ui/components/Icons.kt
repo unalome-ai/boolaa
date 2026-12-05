@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Redeem
@@ -75,6 +76,7 @@ object BoolaaIcons {
     val SettingsOutline = Icons.Outlined.Settings
     val Chat = Icons.Rounded.Forum
     val Link = Icons.Rounded.Link
+    val PersonAdd = Icons.Rounded.PersonAdd
     val Add = Icons.Rounded.Add
     val Back = Icons.AutoMirrored.Rounded.ArrowBack
     val Disclosure = Icons.AutoMirrored.Rounded.KeyboardArrowRight

@@ -61,7 +61,7 @@ targets:
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, ro, fr, es, it]
         CFBundleShortVersionString: "1.1"
-        CFBundleVersion: "7"
+        CFBundleVersion: "8"
         # HTTPS only (exempt): skips the export-compliance question on every TestFlight build.
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
@@ -119,7 +119,7 @@ targets:
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, ro, fr, es, it]
         CFBundleShortVersionString: "1.1"
-        CFBundleVersion: "7"
+        CFBundleVersion: "8"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

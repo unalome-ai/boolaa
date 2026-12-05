@@ -17,7 +17,7 @@ import { useFormat } from "@/i18n/format";
 import { CompactLocalePicker } from "@/i18n/locale-picker";
 import { liveChannel } from "@/lib/realtime";
 import { BUBBLE_COOKIE, hardNavigate, readCookie, writeCookie } from "@/lib/utils";
-import { PENDING_INVITE_COOKIE, invitePath, isPlausibleInviteCode } from "@/lib/invite";
+import { PENDING_INVITE_COOKIE, invitePath, isPlausibleInviteCode, markJustCreated } from "@/lib/invite";
 import { forgetOfflineData } from "@/lib/outbox";
 
 type Pending = {
@@ -227,6 +227,7 @@ export default function OnboardingPage() {
             <CreateJoinTabs
               initial={pending.length > 0 ? "join" : "create"}
               onCreated={(b) => {
+                markJustCreated(b.id);
                 writeCookie(BUBBLE_COOKIE, b.id);
                 hardNavigate("/home");
               }}

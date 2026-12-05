@@ -378,7 +378,11 @@
     "emptyHint": "Fii primul: salută, plănuiește ceva sau împarte o gustare.",
     "greeting": "Salut, {name}!",
     "whatsNew": "Noutăți",
-    "waitingForApproval": "Așteaptă aprobarea ta"
+    "waitingForApproval": "Așteaptă aprobarea ta",
+    "invite": "Invită",
+    "inviteTitle": "Invită prieteni",
+    "inviteBody": "Oricine are linkul sau codul poate cere să intre. Membrii aprobă fiecare cerere.",
+    "alone": "Deocamdată ești doar tu aici. Invită-ți prietenii!"
   },
   "errors": {
     "invalidInviteCode": "Codul de invitație nu corespunde niciunei bule.",
@@ -595,7 +599,9 @@
     "invalidBody": "Linkul poate fi vechi sau codul poate fi schimbat. Cere unui membru un link nou.",
     "requestSent": "Cerere trimisă",
     "getApp": "Descarcă aplicația",
-    "goToBoolaa": "Mergi la Boolaa"
+    "goToBoolaa": "Mergi la Boolaa",
+    "signedOutBodyFrom": "{name} te-a invitat într-o bulă pe Boolaa. Autentifică-te sau creează un cont ca s-o vezi și să ceri să intri.",
+    "invitedBy": "{name} te-a invitat în bula „{bubble}”."
   },
   "notifications": {
     "title": "Notificări",

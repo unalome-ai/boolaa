@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { CalendarDays, Link2, MessagesSquare, Tag, UtensilsCrossed } from "lucide-react";
+import { CalendarDays, Link2, MessagesSquare, Tag, UserPlus, UtensilsCrossed } from "lucide-react";
 import { FeatureBadge } from "@/components/orb";
 import { hueClass, hueFor, type Hue } from "@/lib/hue";
 import { useBoolaa, useBubble } from "@/components/boolaa-provider";
-import { Avatar, EmptyState, ErrorText, Img, PageLoader, SectionTitle, StatusBadge } from "@/components/ui";
+import { Avatar, EmptyState, ErrorText, Img, Modal, PageLoader, SectionTitle, StatusBadge } from "@/components/ui";
+import { InviteTicket } from "@/components/invite-ticket";
+import { takeJustCreated } from "@/lib/invite";
 import { STICKER_TILT } from "@/lib/brand";
 import { useWelcomeCheer } from "@/components/cheer";
 import { AUTHOR, type Author, type JoinRequest, type Row } from "@/lib/types";
@@ -161,6 +163,14 @@ export default function HomePage() {
     lastUnread.current = unread;
   }, [unread, load]);
 
+  // Invite sheet: the hero's Invite button, and once on its own right after creating the bubble.
+  const [inviteOpen, setInviteOpen] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (takeJustCreated(bubble.id)) setInviteOpen(true);
+  }, [bubble.id]);
+  const alone = data?.memberIds?.length === 1;
+
   const memberIds = new Set(data?.memberIds ?? []);
   // Requests I already voted on drop out (Settings lists them all).
   const awaiting = (data?.requests ?? []).filter((r) => !r.approver_ids.includes(userId));
@@ -269,15 +279,35 @@ export default function HomePage() {
           {firstName && <p className="text-[15px] font-semibold opacity-90">{t("home.greeting", { name: firstName })}</p>}
           <h2 className="mt-0.5 text-[28px] font-black leading-tight">{bubble.name}</h2>
           {bubble.description && <p className="mt-1 line-clamp-3 max-w-xl text-[15px] opacity-90">{bubble.description}</p>}
-          <Link
-            href="/links"
-            className="press mt-4 inline-flex h-9 items-center gap-1.5 rounded-full px-4 font-display text-[15px] font-bold"
-            style={{ background: "color-mix(in srgb, var(--h-on) 16%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--h-on) 25%, transparent)" }}
-          >
-            <Link2 size={16} strokeWidth={2.6} /> {t("nav.links")}
-          </Link>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/links" className="press inline-flex h-9 items-center gap-1.5 rounded-full px-4 font-display text-[15px] font-bold" style={HERO_PILL}>
+              <Link2 size={16} strokeWidth={2.6} /> {t("nav.links")}
+            </Link>
+            {/* Alone in the bubble: the Invite button stands out (solid) until someone joins. */}
+            <button
+              type="button"
+              onClick={() => setInviteOpen(true)}
+              className="press inline-flex h-9 items-center gap-1.5 rounded-full px-4 font-display text-[15px] font-bold"
+              style={alone ? HERO_PILL_SOLID : HERO_PILL}
+              data-testid="home-invite"
+              data-alone={alone || undefined}
+            >
+              <UserPlus size={16} strokeWidth={2.6} /> {t("home.invite")}
+            </button>
+          </div>
+          {alone && (
+            <p className="mt-2 text-[15px] font-semibold opacity-90" data-testid="home-alone-hint">
+              {t("home.alone")}
+            </p>
+          )}
         </div>
       </section>
+      <Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title={t("home.inviteTitle")}>
+        <div data-testid="invite-sheet">
+          <p className="mb-4 text-muted">{t("home.inviteBody")}</p>
+          <InviteTicket bubble={bubble} />
+        </div>
+      </Modal>
       {awaiting.length > 0 && (
         <section className="mb-7" data-testid="home-requests">
           <SectionTitle hue="mint" count={awaiting.length}>
@@ -345,3 +375,16 @@ export default function HomePage() {
     </div>
   );
 }
+
+/** The hero's pills (Links, Invite): a frosted pill in the bubble's colour. */
+const HERO_PILL: CSSProperties = {
+  background: "color-mix(in srgb, var(--h-on) 16%, transparent)",
+  boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--h-on) 25%, transparent)",
+};
+
+/** Invite while alone in the bubble: solid, the hero's text colour as fill. */
+const HERO_PILL_SOLID: CSSProperties = {
+  background: "var(--h-on)",
+  color: "var(--h-from)",
+  boxShadow: "0 6px 18px -8px color-mix(in srgb, var(--h-to) 80%, black)",
+};

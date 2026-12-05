@@ -9,7 +9,7 @@ import { StoreButton } from "@/components/store-button";
 import { BubblePhoto, ErrorText, Spinner } from "@/components/ui";
 import { useErrorText } from "@/i18n/errors";
 import type { Database } from "@/lib/database.types";
-import { PENDING_INVITE_COOKIE, invitePath, isPlausibleInviteCode, normalizeInviteCode, withNext } from "@/lib/invite";
+import { PENDING_INVITE_COOKIE, cleanInviter, invitePath, isPlausibleInviteCode, normalizeInviteCode, withNext } from "@/lib/invite";
 import { ANDROID_URL, APP_STORE_URL } from "@/lib/site";
 import { getSupabase } from "@/lib/supabase/client";
 import { BUBBLE_COOKIE, hardNavigate, writeCookie } from "@/lib/utils";
@@ -27,7 +27,7 @@ type State =
  * email confirmation). Signed in: get_invite_preview (name, cover, member count) and "Request to
  * join", which goes through request_to_join and the members' vote like a typed code.
  */
-export default function JoinPage({ code: rawCode }: { code: string }) {
+export default function JoinPage({ code: rawCode, from: rawFrom }: { code: string; from?: string }) {
   const supabase = getSupabase();
   const t = useTranslations("invite");
   const tc = useTranslations("createJoin");
@@ -37,7 +37,9 @@ export default function JoinPage({ code: rawCode }: { code: string }) {
   const te = useTranslations("errors");
   const errorText = useErrorText();
   const code = useMemo(() => normalizeInviteCode(decodeURIComponentSafe(rawCode)), [rawCode]);
-  const here = invitePath(code);
+  // `?from=Ana`: who shared the link (a label only, see lib/invite.ts). Kept through sign-in.
+  const from = useMemo(() => cleanInviter(rawFrom), [rawFrom]);
+  const here = invitePath(code) + (from ? `?from=${encodeURIComponent(from)}` : "");
   const [state, setState] = useState<State>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -97,7 +99,7 @@ export default function JoinPage({ code: rawCode }: { code: string }) {
 
   if (state.kind === "signedOut")
     return (
-      <AuthCard title={t("title")} subtitle={t("signedOutBody")}>
+      <AuthCard title={t("title")} subtitle={from ? t("signedOutBodyFrom", { name: from }) : t("signedOutBody")}>
         <div className="space-y-3" data-testid="join-signed-out">
           <Link href={withNext("/login", here)} className="btn-primary min-h-[54px] w-full text-[17px]" data-testid="join-sign-in">
             <LogIn size={18} strokeWidth={2.6} /> {ta("signIn")}
@@ -134,6 +136,11 @@ export default function JoinPage({ code: rawCode }: { code: string }) {
   const { preview, sent } = state;
   return (
     <AuthCard title={t("title")} subtitle={t("approvalNote")}>
+      {from && preview.status !== "member" && (
+        <p className="mb-3 text-[15px] font-semibold" data-testid="join-invited-by">
+          {t("invitedBy", { name: from, bubble: preview.name })}
+        </p>
+      )}
       <div className="card flex items-center gap-4 p-4" data-testid="join-preview" data-status={preview.status}>
         {/* Non-members don't get the bubble id: the initials' hue comes from the name instead. */}
         <BubblePhoto bubble={{ id: preview.bubble_id ?? preview.name, name: preview.name, logo: preview.logo }} size={64} />

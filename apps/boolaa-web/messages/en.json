@@ -378,7 +378,11 @@
     "emptyHint": "Be the first: say hi, plan something or share a snack.",
     "greeting": "Hi, {name}!",
     "whatsNew": "What's new",
-    "waitingForApproval": "Waiting for your approval"
+    "waitingForApproval": "Waiting for your approval",
+    "invite": "Invite",
+    "inviteTitle": "Invite friends",
+    "inviteBody": "Anyone with this link or code can ask to join. Members approve each request.",
+    "alone": "It's just you here. Invite your friends!"
   },
   "errors": {
     "invalidInviteCode": "That invite code doesn't match any bubble.",
@@ -595,7 +599,9 @@
     "invalidBody": "The link may be old or the code was changed. Ask a member for a new one.",
     "requestSent": "Request sent",
     "getApp": "Get the app",
-    "goToBoolaa": "Go to Boolaa"
+    "goToBoolaa": "Go to Boolaa",
+    "signedOutBodyFrom": "{name} invited you to a bubble on Boolaa. Sign in or create an account to see it and ask to join.",
+    "invitedBy": "{name} invited you to join “{bubble}”."
   },
   "notifications": {
     "title": "Notifications",

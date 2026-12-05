@@ -4,6 +4,8 @@ import UIKit
 /// Identifiable wrapper so an invite code can drive `.sheet(item:)`.
 struct PendingInvite: Identifiable, Hashable {
     let code: String
+    /// The inviter's first name from the link's `?from=`, already sanitised (display only).
+    var from: String? = nil
     var id: String { code }
 }
 
@@ -11,6 +13,8 @@ struct PendingInvite: Identifiable, Hashable {
 /// caller's status. "Request to join" goes through `request_to_join` and the members' vote, like a typed code.
 struct JoinInviteSheet: View {
     let code: String
+    /// The inviter's first name from the link (`?from=`), sanitised: a plain-text label, never trusted.
+    var from: String? = nil
     @Environment(SessionStore.self) private var session
     @Environment(\.dismiss) private var dismiss
     @State private var phase: Phase = .loading
@@ -42,7 +46,8 @@ struct JoinInviteSheet: View {
         }
         .task(id: code) { await load() }
         .errorAlert($error)
-        .accessibilityIdentifier("invite-sheet")
+        // "invite-sheet" is the Home invite sheet (InviteFriendsSheet).
+        .accessibilityIdentifier("join-invite-sheet")
     }
 
     @ViewBuilder
@@ -97,6 +102,13 @@ struct JoinInviteSheet: View {
                 .font(.rounded(.subheadline)).monospacedDigit().foregroundStyle(hue.text)
                 .padding(.horizontal, 12).padding(.vertical, 5)
                 .background(hue.wash, in: Capsule())
+            if let from = InviteLink.sanitizeFrom(from) {
+                // Verbatim: the name comes from the link and is shown as plain text only.
+                Text(verbatim: String(localized: "\(from) invited you to join “\(preview.name)”.",
+                                      comment: "Invite preview from a link with the inviter's name; arguments: inviter's first name, bubble name"))
+                    .font(.subheadline.weight(.semibold)).multilineTextAlignment(.center)
+                    .accessibilityIdentifier("invite-from")
+            }
         }
     }
 
@@ -190,5 +202,167 @@ struct InviteQRSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
+    }
+}
+
+/// A bubble's invite code and link: copy and share both, the link's QR code, and (owner and admins, Settings
+/// only) a new code. Shared by Settings and the Home invite sheet. Links carry the sharer's first name
+/// (`?from=`); the typed code doesn't change.
+struct InviteCard: View {
+    let bubble: Bubble
+    /// The sharer's first name for `?from=` (`SessionStore.inviterFirstName`).
+    var from: String?
+    /// The invite sheet shows the link first and the code underneath; Settings the other way round.
+    var linkFirst = false
+    /// Set in Settings for the owner and admins: shows "New code", which asks before rotating.
+    var onRotate: (() -> Void)? = nil
+    var rotating = false
+
+    @State private var copied = false
+    @State private var linkCopied = false
+    @State private var showQR = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var url: URL { InviteLink.url(for: bubble.inviteCode, from: from) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if linkFirst {
+                linkSection
+                Divider().padding(.vertical, 2)
+                codeSection
+            } else {
+                codeSection
+                Divider().padding(.vertical, 2)
+                linkSection
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Hue.grape.wash, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+            .strokeBorder(Theme.brandText.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [7, 6])))
+        .sensoryFeedback(.success, trigger: copied) { _, now in now }
+        .sensoryFeedback(.success, trigger: linkCopied) { _, now in now }
+        .sheet(isPresented: $showQR) {
+            InviteQRSheet(bubbleName: bubble.name, url: url).boolaaSheet()
+        }
+    }
+
+    @ViewBuilder
+    private var codeSection: some View {
+        Text("Invite code").font(.rounded(.caption, weight: .heavy)).foregroundStyle(Hue.grape.text).textCase(.uppercase)
+        HStack(spacing: 10) {
+            Text(verbatim: bubble.inviteCode)
+                .font(.system(.title, design: .rounded, weight: .heavy))
+                .tracking(3)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .foregroundStyle(Theme.brandText)
+                .accessibilityIdentifier("invite-code")
+            Spacer(minLength: 0)
+            Button {
+                UIPasteboard.general.string = bubble.inviteCode
+                copied = true
+                A11y.announce(String(localized: "Copied", comment: "VoiceOver announcement after copying the invite code or link"))
+                Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
+            } label: {
+                Image(systemName: copied ? "checkmark" : "doc.on.doc.fill")
+                    .contentTransition(.symbolEffect(.replace))
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(copied ? Hue.mint.onFill : Hue.grape.text)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(copied ? Hue.mint.fill : Hue.grape.fill.opacity(0.16)))
+                    .animation(Motion.bouncy, value: copied)
+            }
+            .buttonStyle(.squishIcon)
+            .accessibilityLabel("Copy invite code")
+            .accessibilityIdentifier("invite-copy-code")
+            ShareLink(item: String(localized: "Join my bubble “\(bubble.name)” on Boolaa with the invite code \(bubble.inviteCode)", comment: "Share sheet text; arguments are the bubble name and invite code")) {
+                CircleIcon(systemName: "square.and.arrow.up", size: 44, filled: true)
+            }
+            .buttonStyle(.squishIcon)
+            .accessibilityLabel("Share invite code")
+        }
+    }
+
+    /// The invite link `https://boolaa.ro/join/<CODE>?from=<first name>`: copy, share, QR code.
+    @ViewBuilder
+    private var linkSection: some View {
+        let url = url
+        Text("Invite link").font(.rounded(.caption, weight: .heavy)).foregroundStyle(Hue.grape.text).textCase(.uppercase)
+        Text(verbatim: url.absoluteString)
+            .font(.footnote.monospaced()).foregroundStyle(Theme.brandText)
+            .lineLimit(1).truncationMode(.middle)
+            .textSelection(.enabled)
+            // Read as "Invite link, boolaa.ro/join/CODE" rather than the raw URL spelled out.
+            .accessibilityLabel(Text("Invite link"))
+            .accessibilityValue(Text(verbatim: url.host().map { "\($0)\(url.path())" } ?? url.absoluteString))
+            .accessibilityIdentifier("invite-link")
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 1 : 2), spacing: 8) {
+            Button {
+                UIPasteboard.general.url = url
+                linkCopied = true
+                A11y.announce(String(localized: "Copied", comment: "VoiceOver announcement after copying the invite code or link"))
+                Task { try? await Task.sleep(for: .seconds(1.5)); linkCopied = false }
+            } label: {
+                Label("Copy link", systemImage: linkCopied ? "checkmark" : "link")
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(maxWidth: .infinity)
+            }
+            .accessibilityIdentifier("invite-copy-link")
+            ShareLink(item: String(localized: "Join my bubble “\(bubble.name)” on Boolaa: \(url.absoluteString)",
+                                   comment: "Share sheet text for the invite link; arguments are the bubble name and the link")) {
+                Label("Share link", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
+            }
+            .accessibilityIdentifier("invite-share-link")
+            Button { showQR = true } label: {
+                Label("QR code", systemImage: "qrcode").frame(maxWidth: .infinity)
+            }
+            .accessibilityIdentifier("invite-qr-button")
+            if let onRotate {
+                Button(action: onRotate) {
+                    Label("New code", systemImage: "arrow.triangle.2.circlepath").frame(maxWidth: .infinity)
+                }
+                .disabled(rotating)
+                .accessibilityIdentifier("invite-rotate")
+            }
+        }
+        .font(.rounded(.subheadline, weight: .bold))
+        .lineLimit(2)
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .tint(Hue.grape.text)
+    }
+}
+
+/// "Invite friends" from Home (docs/boolaa-spec.md): the current bubble's link and code with Share, Copy and
+/// the QR code. Opens once on its own right after creating a bubble. Rotating the code stays in Settings.
+struct InviteFriendsSheet: View {
+    @Environment(SessionStore.self) private var session
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let bubble = session.currentBubble {
+                        Text("Anyone with this link or code can ask to join. Members approve each request.",
+                             comment: "Invite sheet body")
+                            .font(.subheadline).foregroundStyle(Theme.inkSecondary)
+                        InviteCard(bubble: bubble, from: session.inviterFirstName, linkFirst: true)
+                    }
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .navigationTitle(Text("Invite friends", comment: "Invite sheet title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }.accessibilityIdentifier("invite-sheet-done")
+                }
+            }
+        }
+        .accessibilityIdentifier("invite-sheet")
     }
 }

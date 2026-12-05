@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// What re-runs the "invite after create" check in MainShellView.
+private struct InviteSheetTrigger: Equatable {
+    var bubbleID: UUID?
+    var addSheetOpen: Bool
+}
+
 /// Main shell: header with bubble switcher, the current tab, floating pill tab bar and chat button (spec §4).
 struct MainShellView: View {
     @Environment(SessionStore.self) private var session
@@ -36,6 +42,7 @@ struct MainShellView: View {
         .environment(router)
         .sheet(isPresented: $router.showProfile) { ProfileSheet().boolaaSheet() }
         .sheet(isPresented: $router.showAddBubble) { AddBubbleSheet().boolaaSheet() }
+        .sheet(isPresented: $router.showInvite) { InviteFriendsSheet().boolaaSheet() }
         #if DEBUG
         .sheet(isPresented: $showMascots) { MascotGallery().boolaaSheet() }
         #endif
@@ -69,6 +76,16 @@ struct MainShellView: View {
                 await unread.refresh()
                 if !safety.loaded { await safety.load() }
             }
+        }
+        // Right after creating a bubble (onboarding or the add sheet): land on Home and open the invite sheet,
+        // once. Waits for the add sheet to finish closing; two sheets can't animate at the same time.
+        .task(id: InviteSheetTrigger(bubbleID: session.inviteSheetBubbleID, addSheetOpen: router.showAddBubble)) {
+            guard let id = session.inviteSheetBubbleID, !router.showAddBubble else { return }
+            router.path = []
+            withAnimation(Motion.snappy) { router.tab = .home }
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled, session.currentBubble?.id == id, session.takeInviteSheet(for: id) else { return }
+            router.showInvite = true
         }
         .onAppear(perform: applyDebugHooks)
         // A tapped notification (docs/push-notifications.md §5), also one that launched the app.

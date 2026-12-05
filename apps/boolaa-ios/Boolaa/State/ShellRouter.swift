@@ -46,6 +46,8 @@ final class ShellRouter {
     var path: [ShellDestination] = []
     var showProfile = false
     var showAddBubble = false
+    /// The invite sheet (Home's "Invite" pill; once on its own right after creating a bubble).
+    var showInvite = false
     /// A row a tapped notification points at (event, food post, market item): scrolled to and highlighted.
     var highlight: UUID?
     /// An `item_request` push: Food / Marketplace opens the owner's Requests sheet on this item once it has loaded.

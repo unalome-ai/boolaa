@@ -39,13 +39,56 @@ enum InviteLink {
         return cleaned
     }
 
-    /// `https://boolaa.ro/join/<CODE>`.
-    static func url(for code: String) -> URL {
+    /// `https://boolaa.ro/join/<CODE>`, plus `?from=<first name>` when `from` (already a first name, see
+    /// `firstName(of:)`) is not empty.
+    static func url(for code: String, from: String? = nil) -> URL {
         var components = URLComponents()
         components.scheme = "https"
         components.host = host
         components.path = "/join/\(normalize(code) ?? code)"
+        if let from = sanitizeFrom(from) {
+            // Encode everything but the unreserved characters, so `&`, `=`, `+` and `#` survive any parser.
+            let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+            components.percentEncodedQuery = "from=" + (from.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "")
+        }
         return components.url!
+    }
+
+    // MARK: Inviter's first name (`?from=`)
+
+    /// At most this many characters of the inviter's name, written and read.
+    static let maxFromLength = 30
+
+    /// The sharer's first name for `?from=`: the profile name trimmed, its first whitespace-separated word,
+    /// at most 30 characters; nil when empty.
+    static func firstName(of profileName: String?) -> String? {
+        guard let word = profileName?.split(whereSeparator: { $0.isWhitespace }).first else { return nil }
+        return sanitizeFrom(String(word))
+    }
+
+    /// The `from` label of an opened link, made safe to show: control characters dropped, whitespace
+    /// collapsed and trimmed, at most 30 characters; nil when nothing is left. A display label only:
+    /// anyone can edit a link, so it is never trusted for anything and always rendered as plain text.
+    static func sanitizeFrom(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        // Control and format characters (bidi overrides, zero-width spaces) go; whitespace is collapsed below
+        // and the zero-width joiner stays so emoji sequences survive.
+        let visible = String(String.UnicodeScalarView(raw.unicodeScalars.filter { scalar in
+            switch scalar.properties.generalCategory {
+            case .control: scalar.properties.isWhitespace
+            case .format: scalar == "\u{200D}"
+            default: true
+            }
+        }))
+        let collapsed = visible.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        let capped = String(collapsed.prefix(maxFromLength)).trimmingCharacters(in: .whitespaces)
+        return capped.isEmpty ? nil : capped
+    }
+
+    /// The sanitised `from` query item of an invite link, or nil.
+    static func from(_ url: URL) -> String? {
+        let item = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "from" }
+        return sanitizeFrom(item?.value)
     }
 
     /// A crisp QR code for `string`: one point per module times `scale`, no smoothing (show it with

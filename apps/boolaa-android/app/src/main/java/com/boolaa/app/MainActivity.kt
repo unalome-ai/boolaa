@@ -70,7 +70,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (intent?.action == Intent.ACTION_VIEW) {
-            InviteLink.parse(intent.dataString)?.let { container.session.openInvite(it); return }
+            InviteLink.parseLink(intent.dataString)?.let { container.session.openInvite(it.code, it.from); return }
         }
         handleAuthDeeplink(intent)
     }

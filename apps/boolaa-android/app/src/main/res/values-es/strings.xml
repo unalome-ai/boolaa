@@ -390,4 +390,10 @@
     <string name="widget_desc_requests">Las personas que esperan tu aprobación para unirse.</string>
     <string name="widget_desc_food">La última comida compartida en tu burbuja.</string>
     <string name="widget_desc_overview">El chat, el próximo evento, las solicitudes para unirse y la comida de tu burbuja, de un vistazo.</string>
+    <!-- Invite button on Home + invite sheet; inviter name in links (Dec 2026) -->
+    <string name="invite_action">Invitar</string>
+    <string name="invite_sheet_title">Invitar amigos</string>
+    <string name="invite_sheet_body">Cualquiera con el enlace o el código puede pedir unirse. Los miembros aprueban cada solicitud.</string>
+    <string name="invite_alone_hint">Por ahora solo estás tú. ¡Invita a tus amigos!</string>
+    <string name="invite_invited_to_bubble">%1$s te ha invitado a unirte a «%2$s».</string>
 </resources>

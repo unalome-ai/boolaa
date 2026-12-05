@@ -378,7 +378,11 @@
     "emptyHint": "Inizia tu: saluta, organizza qualcosa o condividi uno spuntino.",
     "greeting": "Ciao, {name}!",
     "whatsNew": "Novità",
-    "waitingForApproval": "In attesa della tua approvazione"
+    "waitingForApproval": "In attesa della tua approvazione",
+    "invite": "Invita",
+    "inviteTitle": "Invita amici",
+    "inviteBody": "Chiunque abbia il link o il codice può chiedere di entrare. I membri approvano ogni richiesta.",
+    "alone": "Per ora ci sei solo tu. Invita i tuoi amici!"
   },
   "errors": {
     "invalidInviteCode": "Questo codice di invito non corrisponde a nessuna bolla.",
@@ -595,7 +599,9 @@
     "invalidBody": "Il link potrebbe essere vecchio oppure il codice potrebbe essere cambiato. Chiedi un nuovo link a un membro.",
     "requestSent": "Richiesta inviata",
     "getApp": "Scarica l'app",
-    "goToBoolaa": "Vai su Boolaa"
+    "goToBoolaa": "Vai su Boolaa",
+    "signedOutBodyFrom": "{name} ti ha invitato in una bolla su Boolaa. Accedi o crea un account per vederla e chiedere di entrare.",
+    "invitedBy": "{name} ti ha invitato a entrare in «{bubble}»."
   },
   "notifications": {
     "title": "Notifiche",

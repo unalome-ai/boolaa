@@ -8,10 +8,12 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.net.URI
+import java.net.URLDecoder
+import java.net.URLEncoder
 
 /**
- * Invite links (docs/boolaa-spec.md, "Invite links"): `https://boolaa.ro/join/CODE`, where CODE is the bubble's invite
- * code. Opening one only shows a preview; joining still goes through request_to_join and the members' vote.
+ * Invite links (docs/boolaa-spec.md, "Invite links"): `https://boolaa.ro/join/CODE[?from=Name]`, where CODE is the bubble's
+ * invite code and `from` the sharer's first name (a display label only). Opening one only shows a preview; joining still goes through request_to_join and the members' vote.
  */
 object InviteLink {
     const val HOST = "boolaa.ro"
@@ -25,8 +27,61 @@ object InviteLink {
     /** A normalised code of 4-32 ASCII letters and digits, or null. */
     fun validCode(raw: String): String? = normalize(raw).takeIf { it.length in 4..32 }
 
-    /** Always the production host, so shared links work for everyone. */
-    fun url(code: String): String = "https://$HOST/join/${normalize(code)}"
+    /** Longest inviter name carried in (or read from) a link's `from` query. */
+    const val MAX_FROM = 30
+
+    /**
+     * Always the production host, so shared links work for everyone. [from] is the sharer's first name
+     * ([firstName]); the link gets `?from=<name>` (URL-encoded) only when it isn't empty.
+     */
+    fun url(code: String, from: String? = null): String {
+        val base = "https://$HOST/join/${normalize(code)}"
+        val name = sanitizeFrom(from) ?: return base
+        return "$base?from=" + URLEncoder.encode(name, "UTF-8").replace("+", "%20")
+    }
+
+    /** The sharer's first name for [url]: the profile name trimmed, its first word, at most [MAX_FROM] characters. */
+    fun firstName(profileName: String?): String? =
+        profileName?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.let(::capped)?.takeIf { it.isNotEmpty() }
+
+    /**
+     * A `from` value made safe to show: trimmed, whitespace collapsed, control characters dropped, at most
+     * [MAX_FROM] characters; null when nothing is left. A display label only: anyone can edit a link.
+     */
+    fun sanitizeFrom(raw: String?): String? {
+        if (raw == null) return null
+        val cleaned = buildString {
+            raw.codePoints().forEach { cp ->
+                when {
+                    Character.isWhitespace(cp) || Character.isSpaceChar(cp) -> append(' ')
+                    Character.getType(cp).toByte() in HIDDEN_TYPES -> Unit
+                    else -> appendCodePoint(cp)
+                }
+            }
+        }.trim().replace(Regex(" +"), " ")
+        return capped(cleaned).trim().takeIf { it.isNotEmpty() }
+    }
+
+    /** Control, format (bidi overrides, zero-width), private-use and unpaired surrogate characters. */
+    private val HIDDEN_TYPES = setOf(Character.CONTROL, Character.FORMAT, Character.PRIVATE_USE, Character.SURROGATE, Character.UNASSIGNED)
+
+    /** At most [MAX_FROM] code points, never splitting a surrogate pair. */
+    private fun capped(s: String): String =
+        if (s.codePointCount(0, s.length) <= MAX_FROM) s else s.substring(0, s.offsetByCodePoints(0, MAX_FROM))
+
+    /** An opened invite link: its code and the inviter's (sanitised) first name, if the link carried one. */
+    data class Opened(val code: String, val from: String? = null)
+
+    /** [parse] plus the `from` query (`/join/CODE?from=Ana`). */
+    fun parseLink(link: String?): Opened? {
+        val code = parse(link) ?: return null
+        val query = link!!.trim().substringBefore('#').substringAfter('?', "")
+        val from = query.split('&').firstNotNullOfOrNull { part ->
+            val (key, value) = part.split('=', limit = 2).let { it[0] to it.getOrNull(1) }
+            if (key == "from" && value != null) runCatching { URLDecoder.decode(value, "UTF-8") }.getOrNull() else null
+        }
+        return Opened(code, sanitizeFrom(from))
+    }
 
     /**
      * The invite code in an opened link, or null if it isn't an invite:
@@ -34,7 +89,10 @@ object InviteLink {
      */
     fun parse(link: String?): String? {
         if (link.isNullOrBlank()) return null
-        val uri = runCatching { URI(link.trim()) }.getOrNull() ?: return null
+        val trimmed = link.trim()
+        // A malformed query (a bad %-escape) doesn't hide the code: retry without the query and fragment.
+        val uri = runCatching { URI(trimmed) }.getOrNull()
+            ?: runCatching { URI(trimmed.substringBefore('#').substringBefore('?')) }.getOrNull() ?: return null
         val scheme = uri.scheme?.lowercase() ?: return null
         val host = uri.host?.lowercase()
         // Decoded path: percent-escapes must not turn into code characters ("%F0…" is not "F0…").

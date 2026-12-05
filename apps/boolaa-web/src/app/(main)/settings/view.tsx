@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Camera, Check, ChevronRight, Copy, Crown, ImagePlus, Link2, LogOut, RefreshCw, Settings2, Share2, Shield, ShieldOff, Trash2, UserMinus } from "lucide-react";
+import { Camera, Check, ChevronRight, Crown, ImagePlus, Link2, LogOut, RefreshCw, Settings2, Shield, ShieldOff, Trash2, UserMinus } from "lucide-react";
 import { SafetyMenu } from "@/components/safety";
 import { JoinRequestCard, approvalsNeeded, countedVotes } from "@/components/join-request-card";
 import { useBoolaa, useBubble } from "@/components/boolaa-provider";
@@ -15,7 +15,7 @@ import { liveChannel } from "@/lib/realtime";
 import { AUTHOR, type JoinRequest, type Member } from "@/lib/types";
 import { useTranslations } from "next-intl";
 import { useErrorText } from "@/i18n/errors";
-import { inviteUrl } from "@/lib/invite";
+import { InviteTicket } from "@/components/invite-ticket";
 import { canManage, canRemove, roleOf } from "@/lib/roles";
 import { BubbleMute, NotificationSettings } from "@/components/notification-settings";
 import { ThemePicker } from "@/components/theme-picker";
@@ -39,8 +39,6 @@ export default function SettingsPage() {
   const [requests, setRequests] = useState<JoinRequest[]>(() => readCache<MembersCache>(cacheKey)?.requests ?? []);
   const { generation } = useConnectivity();
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
   const [rotating, setRotating] = useState(false);
   const [rotateBusy, setRotateBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -125,44 +123,6 @@ export default function SettingsPage() {
   const full = memberCount >= bubble.max_size;
   const needed = approvalsNeeded(memberCount);
   const votes = (r: JoinRequest) => countedVotes(r, memberIds);
-
-  async function copyCode() {
-    await navigator.clipboard?.writeText(bubble.invite_code).catch(() => undefined);
-    setCopied(true);
-    announce(t("copied"));
-    setTimeout(() => setCopied(false), 1500);
-  }
-
-  async function share() {
-    const text = t("shareText", { bubble: bubble.name, code: bubble.invite_code });
-    if (navigator.share) {
-      await navigator.share({ title: t("shareTitle"), text }).catch(() => undefined);
-    } else {
-      await navigator.clipboard?.writeText(text).catch(() => undefined);
-      setNotice(t("inviteCopied"));
-      setTimeout(() => setNotice(null), 2000);
-    }
-  }
-
-  const link = inviteUrl(bubble.invite_code);
-
-  async function copyLink() {
-    await navigator.clipboard?.writeText(link).catch(() => undefined);
-    setLinkCopied(true);
-    announce(t("copied"));
-    setTimeout(() => setLinkCopied(false), 1500);
-  }
-
-  async function shareLink() {
-    const text = t("shareLinkText", { bubble: bubble.name, url: link });
-    if (navigator.share) {
-      await navigator.share({ title: t("shareTitle"), text }).catch(() => undefined);
-    } else {
-      await navigator.clipboard?.writeText(text).catch(() => undefined);
-      setNotice(t("inviteCopied"));
-      setTimeout(() => setNotice(null), 2000);
-    }
-  }
 
   /** Owner or admin: a new code; the old code, link and QR code stop working at once. */
   async function rotate() {
@@ -252,42 +212,21 @@ export default function SettingsPage() {
       <BubbleDetails key={bubble.id} canEdit={manager} />
 
       {/* Invite "ticket" (6.3) */}
-      <div
-        className="hue-grape mt-7 flex flex-wrap items-center gap-3 rounded-card border-[1.5px] border-dashed bg-hue-wash p-4 sm:p-5"
-        style={{ borderColor: "color-mix(in srgb, var(--h-ink) 45%, transparent)" }}
-      >
-        <div className="min-w-0 basis-full sm:basis-auto sm:flex-1">
-          <h2 className="font-display text-xs font-black uppercase tracking-wide text-hue-ink">{t("inviteCode")}</h2>
-          <code className="block font-display text-[28px] font-black tracking-[3px] text-hue-ink" data-testid="invite-code">
-            {bubble.invite_code}
-          </code>
-        </div>
-        <button type="button" onClick={copyCode} className={`btn h-11 px-4 text-sm ${copied ? "hue-mint fill-hue" : "bg-brand/15 text-brand-ink"}`}>
-          {copied ? <Check size={16} strokeWidth={3} className="anim-pop" /> : <Copy size={16} strokeWidth={2.6} />} {copied ? t("copied") : t("copy")}
-        </button>
-        <button type="button" onClick={share} className="btn-primary h-11 px-4 text-sm">
-          <Share2 size={16} strokeWidth={2.6} /> {t("share")}
-        </button>
-        {/* Invite link: https://boolaa.ro/join/CODE (opens the app when installed). */}
-        <div className="min-w-0 basis-full border-t border-dashed pt-3" style={{ borderColor: "color-mix(in srgb, var(--h-ink) 30%, transparent)" }}>
-          <h3 className="font-display text-xs font-black uppercase tracking-wide text-hue-ink">{t("inviteLink")}</h3>
-          <p className="truncate font-mono text-sm text-hue-ink" data-testid="invite-link">
-            {link}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <button type="button" onClick={copyLink} className={`btn h-10 px-3.5 text-sm ${linkCopied ? "hue-mint fill-hue" : "bg-brand/15 text-brand-ink"}`} data-testid="copy-invite-link">
-              {linkCopied ? <Check size={16} strokeWidth={3} className="anim-pop" /> : <Link2 size={16} strokeWidth={2.6} />} {linkCopied ? t("copied") : t("copyLink")}
-            </button>
-            <button type="button" onClick={shareLink} className="btn h-10 bg-brand/15 px-3.5 text-sm text-brand-ink" data-testid="share-invite-link">
-              <Share2 size={16} strokeWidth={2.6} /> {t("shareLink")}
-            </button>
-            {manager && (
+      <div className="mt-7">
+        <InviteTicket
+          bubble={bubble}
+          onNotice={(text) => {
+            setNotice(text);
+            setTimeout(() => setNotice(null), 2000);
+          }}
+          actions={
+            manager && (
               <button type="button" onClick={() => setRotating(true)} className="btn h-10 bg-brand/15 px-3.5 text-sm text-brand-ink" data-testid="rotate-invite">
                 <RefreshCw size={16} strokeWidth={2.6} /> {t("rotateCode")}
               </button>
-            )}
-          </div>
-        </div>
+            )
+          }
+        />
       </div>
 
       <SectionTitle hue="indigo" count={requests.length > 0 ? requests.length : undefined}>

@@ -11,9 +11,10 @@ const RUN = Date.now().toString(36);
 const owner = throwaway("InvOwner", RUN);
 const guest = throwaway("InvGuest", RUN);
 const fresh = throwaway("InvFresh", RUN);
+const maker = throwaway("InvMaker", RUN);
 
 test.afterAll(async () => {
-  if (KEY) await deleteUsers(KEY, [owner.email, guest.email, fresh.email]);
+  if (KEY) await deleteUsers(KEY, [owner.email, guest.email, fresh.email, maker.email]);
 });
 
 test.describe("app link files", () => {
@@ -135,13 +136,13 @@ test.describe("/join/CODE", () => {
     // Settings shows the link; the owner rotates the code.
     await op.goto("/settings");
     const settings = op.getByTestId("settings");
-    await expect(settings.getByTestId("invite-link")).toHaveText(new RegExp(`/join/${code}$`));
+    await expect(settings.getByTestId("invite-link")).toHaveText(new RegExp(`/join/${code}\\?from=E2E$`));
     await settings.getByTestId("rotate-invite").click();
     await op.getByTestId("rotate-confirm").click();
-    await expect(settings.getByTestId("invite-link")).not.toHaveText(new RegExp(`/join/${code}$`));
+    await expect(settings.getByTestId("invite-link")).not.toHaveText(new RegExp(`/join/${code}\\?from=E2E$`));
     const next = (await settings.getByTestId("invite-code").textContent())!.trim();
     expect(next).toMatch(/^[23456789A-HJKMNP-Z]{10}$/);
-    await expect(settings.getByTestId("invite-link")).toHaveText(new RegExp(`/join/${next}$`));
+    await expect(settings.getByTestId("invite-link")).toHaveText(new RegExp(`/join/${next}\\?from=E2E$`));
 
     // The old link is dead for the guest; the new one works.
     await g.goto(`/join/${code}`);
@@ -160,11 +161,62 @@ test.describe("/join/CODE", () => {
     await expect(g).toHaveURL(/\/home$/);
     await g.goto("/settings");
     const gs = g.getByTestId("settings");
-    await expect(gs.getByTestId("invite-link")).toHaveText(new RegExp(`/join/${next}$`));
+    await expect(gs.getByTestId("invite-link")).toHaveText(new RegExp(`/join/${next}\\?from=E2E$`));
     await expect(gs.getByTestId("copy-invite-link")).toBeVisible();
     await expect(gs.getByTestId("share-invite-link")).toBeVisible();
     await expect(gs.getByTestId("rotate-invite")).toHaveCount(0);
     await gCtx.close();
     await oCtx.close();
+  });
+
+  test("?from= names the inviter: signed out, through sign-in, and on the preview", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const name = `E2E from ${RUN}`;
+    const o = await apiUser(owner);
+    await apiUser(guest);
+    const { data: bubble } = await o.sb.rpc("create_bubble", { p_name: name, p_description: "", p_max_size: 12 });
+    const code = bubble!.invite_code;
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto(`/join/${code}?from=Fane%20%20Spoitoru&lang=ro`);
+    await expect(page.getByText("Fane Spoitoru te-a invitat într-o bulă pe Boolaa.", { exact: false })).toBeVisible();
+    await expect(page.getByText(name)).toHaveCount(0);
+    await expect(page.getByTestId("join-sign-in")).toHaveAttribute("href", `/login?next=${encodeURIComponent(`/join/${code}?from=Fane%20Spoitoru`)}`);
+    await page.getByTestId("join-sign-in").click();
+    await page.locator("#email").fill(guest.email);
+    await page.locator("#password").fill(PASSWORD);
+    await page.locator('form button[type="submit"]').click();
+    await expect(page.getByTestId("join-preview")).toHaveAttribute("data-status", "open");
+    await expect(page.getByTestId("join-invited-by")).toHaveText(`Fane Spoitoru te-a invitat în bula „${name}”.`);
+    // Without ?from= the old wording stays.
+    await page.goto(`/join/${code}`);
+    await expect(page.getByTestId("join-preview")).toBeVisible();
+    await expect(page.getByTestId("join-invited-by")).toHaveCount(0);
+    await ctx.close();
+  });
+
+  test("creating a bubble opens the invite sheet once; Home keeps an Invite button, solid while alone", async ({ page }) => {
+    test.setTimeout(120_000);
+    await apiUser(maker);
+    await login(page, maker.email);
+    await expect(page).toHaveURL(/\/onboarding/);
+    await page.locator("#bubble-name").fill(`E2E alone ${RUN}`);
+    await page.locator('form button[type="submit"]').first().click();
+    await expect(page).toHaveURL(/\/home$/);
+    const sheet = page.getByTestId("invite-sheet");
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByTestId("invite-link")).toHaveText(/\/join\/[A-Z0-9]+\?from=E2E$/);
+    await expect(sheet.getByTestId("copy-invite-link")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    const home = page.getByTestId("home-hero");
+    await expect(home.getByTestId("home-invite")).toHaveAttribute("data-alone", "true");
+    await expect(home.getByTestId("home-alone-hint")).toBeVisible();
+    // Only once: a reload doesn't open it again; the button does.
+    await page.reload();
+    await expect(home.getByTestId("home-invite")).toBeVisible();
+    await expect(page.getByTestId("invite-sheet")).toHaveCount(0);
+    await home.getByTestId("home-invite").click();
+    await expect(page.getByTestId("invite-sheet")).toBeVisible();
   });
 });

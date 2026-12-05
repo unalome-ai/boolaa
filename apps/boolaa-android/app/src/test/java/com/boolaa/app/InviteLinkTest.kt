@@ -65,6 +65,75 @@ class InviteLinkTest {
         assertEquals("FLAT2026", InviteLink.parse(InviteLink.url("FLAT2026")))
     }
 
+    @Test fun builds_links_with_the_inviters_first_name() {
+        assertEquals("https://boolaa.ro/join/FLAT2026?from=Ana", InviteLink.url("FLAT2026", "Ana"))
+        assertEquals("https://boolaa.ro/join/FLAT2026", InviteLink.url("FLAT2026", null))
+        assertEquals("https://boolaa.ro/join/FLAT2026", InviteLink.url("FLAT2026", ""))
+        assertEquals("https://boolaa.ro/join/FLAT2026", InviteLink.url("FLAT2026", "  \n "))
+        // URL-encoded: diacritics, spaces as %20, reserved characters.
+        assertEquals("https://boolaa.ro/join/FLAT2026?from=%C8%98tefan", InviteLink.url("FLAT2026", "Ștefan"))
+        assertEquals("https://boolaa.ro/join/FLAT2026?from=Ana%20Maria", InviteLink.url("FLAT2026", "Ana Maria"))
+        assertEquals("https://boolaa.ro/join/FLAT2026?from=A%26B%3Dc%3F", InviteLink.url("FLAT2026", "A&B=c?"))
+        // Round trip through the parser.
+        for (name in listOf("Ana", "Ștefan", "Zoë", "A&B=c?", "José María")) {
+            assertEquals(InviteLink.Opened("FLAT2026", name), InviteLink.parseLink(InviteLink.url("FLAT2026", name)))
+        }
+    }
+
+    @Test fun first_name_is_the_first_word_capped_at_30() {
+        assertEquals("Ana", InviteLink.firstName("  Ana Maria Popescu "))
+        assertEquals("Ștefan", InviteLink.firstName("Ștefan\tIonescu"))
+        assertEquals("A".repeat(30), InviteLink.firstName("A".repeat(45) + " B"))
+        assertNull(InviteLink.firstName(null))
+        assertNull(InviteLink.firstName(""))
+        assertNull(InviteLink.firstName("   "))
+    }
+
+    @Test fun parses_links_with_the_from_query() {
+        assertEquals("FLAT2026", InviteLink.parse("https://boolaa.ro/join/FLAT2026?from=Ana"))
+        assertEquals("FLAT2026", InviteLink.parse("https://boolaa.ro/join/FLAT2026/?from=Ana"))
+        assertEquals(InviteLink.Opened("FLAT2026", "Ana"), InviteLink.parseLink("https://boolaa.ro/join/FLAT2026?from=Ana"))
+        assertEquals(InviteLink.Opened("FLAT2026", "Ana"), InviteLink.parseLink("https://boolaa.ro/join/flat2026?utm_source=wa&from=Ana#x"))
+        assertEquals(InviteLink.Opened("FLAT2026", "Ana Maria"), InviteLink.parseLink("https://boolaa.ro/join/FLAT2026?from=Ana+Maria"))
+        assertEquals(InviteLink.Opened("CLIMB123", "Ștefan"), InviteLink.parseLink("boolaa://join/CLIMB123?from=%C8%98tefan"))
+        assertEquals(InviteLink.Opened("FLAT2026", null), InviteLink.parseLink("https://boolaa.ro/join/FLAT2026"))
+        assertEquals(InviteLink.Opened("FLAT2026", null), InviteLink.parseLink("https://boolaa.ro/join/FLAT2026?from="))
+        assertEquals(InviteLink.Opened("FLAT2026", null), InviteLink.parseLink("https://boolaa.ro/join/FLAT2026?from=%20%20"))
+        assertEquals(InviteLink.Opened("FLAT2026", null), InviteLink.parseLink("https://boolaa.ro/join/FLAT2026?from=%E0%A4%A"))
+        assertEquals(InviteLink.Opened("FLAT2026", null), InviteLink.parseLink("https://boolaa.ro/join/FLAT2026?fromage=Ana"))
+        // The query never makes a non-invite into one.
+        assertNull(InviteLink.parseLink("https://evil.ro/join/FLAT2026?from=Ana"))
+        assertNull(InviteLink.parseLink("https://boolaa.ro/join/?from=Ana"))
+        assertNull(InviteLink.parseLink(null))
+    }
+
+    @Test fun sanitises_from() {
+        assertEquals("Ana", InviteLink.sanitizeFrom("  Ana  "))
+        assertEquals("Ana Maria", InviteLink.sanitizeFrom("Ana \t\n  Maria"))
+        assertEquals("AnaMaria", InviteLink.sanitizeFrom("Ana\u0000\u0007Mar\u007Fia"))
+        // Bidi overrides and zero-width characters are dropped too.
+        assertEquals("Ana", InviteLink.sanitizeFrom("\u202EAna\u200B"))
+        assertEquals("B".repeat(30), InviteLink.sanitizeFrom("B".repeat(31)))
+        assertEquals(30, InviteLink.sanitizeFrom("😀".repeat(40))!!.codePointCount(0, 60))
+        assertEquals("<script>", InviteLink.sanitizeFrom("<script>")) // plain text, rendered as is
+        assertNull(InviteLink.sanitizeFrom(null))
+        assertNull(InviteLink.sanitizeFrom(""))
+        assertNull(InviteLink.sanitizeFrom(" \u0000\t "))
+    }
+
+    @Test fun invite_strings_have_the_placeholders_in_every_language() {
+        for (dir in listOf("values", "values-ro", "values-fr", "values-es", "values-it")) {
+            val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/$dir/strings.xml"))
+            val list = doc.getElementsByTagName("string")
+            val byName = (0 until list.length).map { list.item(it) }.associate { it.attributes.getNamedItem("name").nodeValue to it.textContent }
+            for (key in listOf("invite_action", "invite_sheet_title", "invite_sheet_body", "invite_alone_hint")) {
+                assertTrue("$dir: $key", !byName[key].isNullOrBlank())
+            }
+            val line = String.format(byName.getValue("invite_invited_to_bubble").replace("\\'", "'"), "Ana", "Flatmates")
+            assertTrue("$dir: $line", "Ana" in line && "Flatmates" in line)
+        }
+    }
+
     @Test fun share_text_has_name_and_link_in_every_language() {
         for (dir in listOf("values", "values-ro", "values-fr", "values-es", "values-it")) {
             val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/$dir/strings.xml"))

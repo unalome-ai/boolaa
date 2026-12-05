@@ -30,6 +30,7 @@ import { FEATURE_HUE, hueClass, hueFor } from "@/lib/hue";
 import { BAND_HUE } from "@/lib/brand";
 import { CheerHost } from "@/components/cheer";
 import { cx } from "@/lib/utils";
+import { markJustCreated } from "@/lib/invite";
 import { useSignedUrl } from "@/lib/storage-url";
 import { scrollBehavior } from "@/lib/a11y";
 import { ConnectivityBanner } from "@/components/offline";
@@ -475,6 +476,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         ) : (
           <CreateJoinTabs
             onCreated={async (b) => {
+              markJustCreated(b.id);
               await refreshBubbles();
               setBubbleId(b.id);
               setNewOpen(false);

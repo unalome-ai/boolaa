@@ -389,4 +389,10 @@
     <string name="widget_desc_requests">People waiting for your approval to join.</string>
     <string name="widget_desc_food">The newest food shared in your bubble.</string>
     <string name="widget_desc_overview">Chat, the next event, join requests and food from your bubble at a glance.</string>
+    <!-- Invite button on Home + invite sheet; inviter name in links (Dec 2026) -->
+    <string name="invite_action">Invite</string>
+    <string name="invite_sheet_title">Invite friends</string>
+    <string name="invite_sheet_body">Anyone with this link or code can ask to join. Members approve each request.</string>
+    <string name="invite_alone_hint">It\'s just you here. Invite your friends!</string>
+    <string name="invite_invited_to_bubble">%1$s invited you to join “%2$s”.</string>
 </resources>

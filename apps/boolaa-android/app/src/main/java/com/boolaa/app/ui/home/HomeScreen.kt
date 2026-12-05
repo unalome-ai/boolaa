@@ -28,6 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.boolaa.app.core.InviteLink
+import com.boolaa.app.ui.invite.InviteFriendsSheet
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -228,6 +233,13 @@ fun HomeScreen(navigator: ShellNavigator) {
     // quietly whenever Home comes back, so messages sent meanwhile show up without a pull to refresh.
     LaunchedEffect(vm) { if (vm.items.value != null) vm.load() }
     val firstName = state.profile?.name?.trim()?.split(Regex("\\s+"))?.firstOrNull()?.takeIf { it.isNotEmpty() }
+    // Invite sheet (spec "Invite links"): from the hero's Invite pill, and once right after creating this bubble.
+    var showInvite by rememberSaveable(bubble.id) { mutableStateOf(false) }
+    LaunchedEffect(bubble.id, state.inviteSheetBubbleId) {
+        if (container.session.takeInviteSheet(bubble.id)) showInvite = true
+    }
+    // Alone: exactly one approved member (me), so the Invite pill stands out and a hint asks to invite friends.
+    val alone = members.size == 1
 
     BoolaaRefreshBox(isRefreshing = busy, onRefresh = { vm.load(refresh = true) }, modifier = Modifier.fillMaxSize().testTag("home-screen")) {
         LazyColumn(
@@ -237,7 +249,8 @@ fun HomeScreen(navigator: ShellNavigator) {
             modifier = Modifier.fillMaxSize(),
         ) {
             item(key = "hero-${bubble.id}") {
-                BubbleHero(bubble, firstName, onLinks = navigator::openLinks, modifier = Modifier.scrollFade(listState, "hero-${bubble.id}").popIn(0))
+                BubbleHero(bubble, firstName, onLinks = navigator::openLinks, onInvite = { showInvite = true }, alone = alone,
+                    modifier = Modifier.scrollFade(listState, "hero-${bubble.id}").popIn(0))
             }
             if (awaiting.isNotEmpty()) {
                 item(key = "requests-header") {
@@ -273,12 +286,20 @@ fun HomeScreen(navigator: ShellNavigator) {
             }
         }
     }
+    if (showInvite) InviteFriendsSheet(bubble, InviteLink.firstName(state.profile?.name), onDismiss = { showInvite = false })
     ErrorDialogFor(vm)
 }
 
-/** The current bubble as a big, glossy card in its own colour. */
+/**
+ * The current bubble as a big, glossy card in its own colour, with the Links and Invite pills. [alone] (the only member)
+ * fills the Invite pill and shows a hint under the pills.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BubbleHero(bubble: Bubble, firstName: String?, onLinks: () -> Unit, modifier: Modifier = Modifier) {
+fun BubbleHero(
+    bubble: Bubble, firstName: String?, onLinks: () -> Unit, modifier: Modifier = Modifier,
+    onInvite: () -> Unit = {}, alone: Boolean = false,
+) {
     val hue = Hue.forId(bubble.id)
     val on = hue.onFill
     val shape = RoundedCornerShape(Radius.hero)
@@ -301,16 +322,37 @@ fun BubbleHero(bubble: Bubble, firstName: String?, onLinks: () -> Unit, modifier
         bubble.description?.takeIf { it.isNotBlank() }?.let {
             Text(it, style = Type.body, color = on, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        Row(
-            Modifier.padding(top = 8.dp).heightIn(min = 48.dp).padding(vertical = 4.dp).clip(CircleShape)
-                .background(on.copy(alpha = 0.16f)).border(1.dp, on.copy(alpha = 0.25f), CircleShape)
-                .clickableRipple(role = Role.Button, onClick = onLinks).testTag("home-links")
-                .padding(horizontal = 14.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        FlowRow(
+            Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(BoolaaIcons.Link, contentDescription = null, tint = on, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.links), color = on, style = Type.chip)
+            HeroPill(BoolaaIcons.Link, stringResource(R.string.links), on, onLinks, Modifier.testTag("home-links"))
+            HeroPill(BoolaaIcons.PersonAdd, stringResource(R.string.invite_action), on, onInvite, Modifier.testTag("home-invite"),
+                filled = alone, filledContent = hue.fill)
         }
+        if (alone) {
+            Text(stringResource(R.string.invite_alone_hint), style = Type.subheadline, color = on,
+                modifier = Modifier.testTag("home-alone-hint"))
+        }
+    }
+}
+
+/** A pill on the hero: translucent with an outline, or solid ([filled]: [on] background, [filledContent] icon and text). */
+@Composable
+private fun HeroPill(
+    icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, on: Color, onClick: () -> Unit,
+    modifier: Modifier = Modifier, filled: Boolean = false, filledContent: Color = on,
+) {
+    val content = if (filled) filledContent else on
+    Row(
+        Modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).clip(CircleShape)
+            .background(if (filled) on else on.copy(alpha = 0.16f)).border(1.dp, on.copy(alpha = if (filled) 1f else 0.25f), CircleShape)
+            .clickableRipple(role = Role.Button, onClick = onClick).then(modifier)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
+        Text(label, color = content, style = Type.chip)
     }
 }
 

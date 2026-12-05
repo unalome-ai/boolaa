@@ -390,4 +390,10 @@
     <string name="widget_desc_requests">Les personnes qui attendent ton approbation pour rejoindre ta bulle.</string>
     <string name="widget_desc_food">Le dernier plat partagé dans ta bulle.</string>
     <string name="widget_desc_overview">La discussion, le prochain événement, les demandes d\'adhésion et les plats de ta bulle, en un coup d\'œil.</string>
+    <!-- Invite button on Home + invite sheet; inviter name in links (Dec 2026) -->
+    <string name="invite_action">Inviter</string>
+    <string name="invite_sheet_title">Inviter des amis</string>
+    <string name="invite_sheet_body">Toute personne qui a le lien ou le code peut demander à entrer. Les membres approuvent chaque demande.</string>
+    <string name="invite_alone_hint">Pour l\'instant, il n\'y a que toi ici. Invite tes amis !</string>
+    <string name="invite_invited_to_bubble">%1$s t\'a invité à rejoindre « %2$s ».</string>
 </resources>

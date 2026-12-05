@@ -19,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function Page({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = await params;
-  return <JoinPage code={code} />;
+export default async function Page({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ from?: string | string[] }> }) {
+  const [{ code }, { from }] = await Promise.all([params, searchParams]);
+  return <JoinPage code={code} from={typeof from === "string" ? from : undefined} />;
 }

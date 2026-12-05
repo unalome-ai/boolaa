@@ -25,9 +25,20 @@ final class SessionStore {
     /// An invite link opened in any state (even signed out). Kept through sign-in, the device gate and
     /// app restarts; the join preview shows once Onboarding or Main is reached.
     var pendingInviteCode: String? {
-        didSet { defaults.set(pendingInviteCode, forKey: Self.pendingInviteKey) }
+        didSet {
+            defaults.set(pendingInviteCode, forKey: Self.pendingInviteKey)
+            if pendingInviteCode == nil { pendingInviteFrom = nil }
+        }
+    }
+    /// The inviter's first name from the link's `?from=` (sanitised; a display label only, never trusted).
+    /// Travels with `pendingInviteCode`.
+    private(set) var pendingInviteFrom: String? {
+        didSet { defaults.set(pendingInviteFrom, forKey: Self.pendingInviteFromKey) }
     }
     private static let pendingInviteKey = "boolaa.pendingInviteCode"
+    private static let pendingInviteFromKey = "boolaa.pendingInviteFrom"
+    /// A bubble the user just created: its Home opens the invite sheet once (docs/boolaa-spec.md).
+    private(set) var inviteSheetBubbleID: UUID?
 
     // Device gate (docs/auth-security.md §8) and account status (docs/moderation.md)
     let device: DeviceIdentity
@@ -55,6 +66,9 @@ final class SessionStore {
         self.defaults = defaults
         currentBubbleID = defaults.string(forKey: Self.currentBubbleKey).flatMap(UUID.init(uuidString:))
         pendingInviteCode = defaults.string(forKey: Self.pendingInviteKey).flatMap(InviteLink.normalize)
+        if pendingInviteCode != nil {
+            pendingInviteFrom = InviteLink.sanitizeFrom(defaults.string(forKey: Self.pendingInviteFromKey))
+        }
     }
 
     // MARK: Invite links
@@ -64,6 +78,7 @@ final class SessionStore {
     func handleInviteURL(_ url: URL) -> Bool {
         guard let code = InviteLink.code(from: url) else { return false }
         pendingInviteCode = code
+        pendingInviteFrom = InviteLink.from(url)
         return true
     }
 
@@ -72,7 +87,18 @@ final class SessionStore {
     /// The code stays in memory until the sheet is dismissed.
     func inviteShown() {
         defaults.removeObject(forKey: Self.pendingInviteKey)
+        defaults.removeObject(forKey: Self.pendingInviteFromKey)
     }
+
+    /// True once, for the bubble just created: Home then opens the invite sheet. Never again after that.
+    func takeInviteSheet(for bubbleID: UUID) -> Bool {
+        guard inviteSheetBubbleID == bubbleID else { return false }
+        inviteSheetBubbleID = nil
+        return true
+    }
+
+    /// The signed-in user's first name for shared invite links (`?from=`), or nil.
+    var inviterFirstName: String? { InviteLink.firstName(of: profile?.name) }
 
     /// The join preview shows only on Onboarding or Main (never over sign-in or the device gate).
     var inviteToShow: String? {
@@ -223,7 +249,7 @@ final class SessionStore {
         gateTask?.cancel(); gateTask = nil
         userID = nil; email = nil; profile = nil; memberships = nil; pendingRequests = []
         deviceGate = .checking; needsAgeConfirmation = false; recoveringPassword = false; deviceCodeSentAt = nil
-        gateError = nil; currentUser = nil; startedOffline = false
+        gateError = nil; currentUser = nil; startedOffline = false; inviteSheetBubbleID = nil
         PhotoURLs.shared.reset()
         // Privacy: nothing of this account stays on the device for the next one.
         OfflineCache.shared.clearAll()
@@ -630,6 +656,7 @@ final class SessionStore {
     func createBubble(name: String, description: String?, maxSize: Int) async throws {
         let bubble = try await api.createBubble(name: name, description: description, maxSize: maxSize)
         selectBubble(bubble.id)
+        inviteSheetBubbleID = bubble.id
         await reload()
     }
 

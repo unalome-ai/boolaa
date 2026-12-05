@@ -15283,6 +15283,157 @@
           }
         }
       }
+    },
+    "Invite" : {
+      "comment" : "Home card pill that opens the invite sheet",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invita"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invită"
+          }
+        }
+      }
+    },
+    "Invite friends" : {
+      "comment" : "Invite sheet title",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invitar amigos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviter des amis"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invita amici"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invită prieteni"
+          }
+        }
+      }
+    },
+    "Anyone with this link or code can ask to join. Members approve each request." : {
+      "comment" : "Invite sheet body",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquiera con el enlace o el código puede pedir unirse. Los miembros aprueban cada solicitud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toute personne qui a le lien ou le code peut demander à entrer. Les membres approuvent chaque demande."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiunque abbia il link o il codice può chiedere di entrare. I membri approvano ogni richiesta."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oricine are linkul sau codul poate cere să intre. Membrii aprobă fiecare cerere."
+          }
+        }
+      }
+    },
+    "It's just you here. Invite your friends!" : {
+      "comment" : "Home card hint when the user is the only member of the bubble",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Por ahora solo estás tú. ¡Invita a tus amigos!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour l'instant, il n'y a que toi ici. Invite tes amis !"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per ora ci sei solo tu. Invita i tuoi amici!"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deocamdată ești doar tu aici. Invită-ți prietenii!"
+          }
+        }
+      }
+    },
+    "%@ invited you to join “%@”." : {
+      "comment" : "Invite preview from a link with the inviter's name; arguments: inviter's first name, bubble name",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ invited you to join “%2$@”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ te ha invitado a unirte a «%2$@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ t'a invité à rejoindre « %2$@ »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ ti ha invitato a entrare in «%2$@»."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ te-a invitat în bula „%2$@”."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

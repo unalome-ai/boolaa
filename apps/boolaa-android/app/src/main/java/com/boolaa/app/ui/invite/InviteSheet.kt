@@ -75,10 +75,11 @@ class InviteViewModel(private val container: AppContainer, private val code: Str
 
 /**
  * Join preview for an opened invite link (spec "Invite links"): name, logo, member count and the approval rule, then
- * "Request to join". It never joins by itself: the members still vote.
+ * "Request to join". It never joins by itself: the members still vote. [from] is the inviter's first name from the
+ * link's `?from=` (sanitised, plain text, a display label only).
  */
 @Composable
-fun InviteSheet(code: String) {
+fun InviteSheet(code: String, from: String? = null) {
     val container = LocalAppContainer.current
     val vm: InviteViewModel = viewModel(key = "invite-$code") { InviteViewModel(container, code) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -87,7 +88,7 @@ fun InviteSheet(code: String) {
     val dismiss = container.session::clearInvite
     val title = if (state is InviteState.Invalid) stringResource(R.string.invite_invalid_title) else stringResource(R.string.invite_title)
 
-    BoolaaSheet(dismiss, title, tag = "invite-sheet", spacing = 16.dp) {
+    BoolaaSheet(dismiss, title, tag = "invite-preview", spacing = 16.dp) {
         when (val s = state) {
             InviteState.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = Hue.grape.fill)
@@ -110,6 +111,10 @@ fun InviteSheet(code: String) {
                             modifier = Modifier.clip(CircleShape).background(Hue.grape.wash).padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
+                }
+                if (from != null) {
+                    Text(stringResource(R.string.invite_invited_to_bubble, from, p.name), style = Type.body, color = c.textPrimary,
+                        modifier = Modifier.testTag("invite-from"))
                 }
                 when (p.kind) {
                     InvitePreview.Status.OPEN -> {

@@ -90,9 +90,6 @@ struct SettingsView: View {
     @State private var name = ""
     @State private var description = ""
     @State private var confirmLeave = false
-    @State private var copied = false
-    @State private var linkCopied = false
-    @State private var showInviteQR = false
     @State private var confirmRotate = false
     @State private var rotating = false
     @State private var memberToRemove: BubbleMember?
@@ -139,7 +136,9 @@ struct SettingsView: View {
                             .accessibilityIdentifier("settings-notice")
                     }
                     infoCard(bubble)
-                    inviteCard(bubble)
+                    // Invite links (docs/boolaa-spec.md): every member copies and shares; owner and admins rotate.
+                    InviteCard(bubble: bubble, from: session.inviterFirstName,
+                               onRotate: canManage ? { confirmRotate = true } : nil, rotating: rotating)
 
                     Button { router.open(.links) } label: {
                         HStack(spacing: 12) {
@@ -233,7 +232,6 @@ struct SettingsView: View {
             }
         }
         .refreshFeedback { await reload() }
-        .sensoryFeedback(.success, trigger: copied) { _, now in now }
         // Back online or in the foreground: reload and resubscribe (Connectivity.refreshGeneration).
         .task(id: connectivity.refreshGeneration) {
             await reload()
@@ -294,11 +292,6 @@ struct SettingsView: View {
             }
         } message: {
             Text("The old code, link and QR code stop working right away. Requests already sent stay.")
-        }
-        .sheet(isPresented: $showInviteQR) {
-            if let bubble = session.currentBubble {
-                InviteQRSheet(bubbleName: bubble.name, url: InviteLink.url(for: bubble.inviteCode)).boolaaSheet()
-            }
         }
         .errorAlert($model.error)
     }
@@ -409,99 +402,6 @@ struct SettingsView: View {
     private func removePhoto() async {
         photoBusy = true; defer { photoBusy = false }
         do { try await session.setCurrentBubbleLogo(nil) } catch { model.error = error.userMessage }
-    }
-
-    private func inviteCard(_ bubble: Bubble) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Invite code").font(.rounded(.caption, weight: .heavy)).foregroundStyle(Hue.grape.text).textCase(.uppercase)
-            HStack(spacing: 10) {
-                Text(verbatim: bubble.inviteCode)
-                    .font(.system(.title, design: .rounded, weight: .heavy))
-                    .tracking(3)
-                    .lineLimit(1).minimumScaleFactor(0.6)
-                    .foregroundStyle(Theme.brandText)
-                    .accessibilityIdentifier("invite-code")
-                Spacer(minLength: 0)
-                Button {
-                    UIPasteboard.general.string = bubble.inviteCode
-                    copied = true
-                    A11y.announce(String(localized: "Copied", comment: "VoiceOver announcement after copying the invite code or link"))
-                    Task { try? await Task.sleep(for: .seconds(1.5)); copied = false }
-                } label: {
-                    Image(systemName: copied ? "checkmark" : "doc.on.doc.fill")
-                        .contentTransition(.symbolEffect(.replace))
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(copied ? Hue.mint.onFill : Hue.grape.text)
-                        .frame(width: 44, height: 44)
-                        .background(Circle().fill(copied ? Hue.mint.fill : Hue.grape.fill.opacity(0.16)))
-                        .animation(Motion.bouncy, value: copied)
-                }
-                .buttonStyle(.squishIcon)
-                .accessibilityLabel("Copy invite code")
-                ShareLink(item: String(localized: "Join my bubble “\(bubble.name)” on Boolaa with the invite code \(bubble.inviteCode)", comment: "Share sheet text; arguments are the bubble name and invite code")) {
-                    CircleIcon(systemName: "square.and.arrow.up", size: 44, filled: true)
-                }
-                .buttonStyle(.squishIcon)
-                .accessibilityLabel("Share invite code")
-            }
-            inviteLinkRow(bubble)
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Hue.grape.wash, in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-            .strokeBorder(Theme.brandText.opacity(0.45), style: StrokeStyle(lineWidth: 1.5, dash: [7, 6])))
-    }
-
-    /// The invite link `https://boolaa.ro/join/<CODE>`: copy, share, QR code for every member; a new code for the owner and admins.
-    @ViewBuilder
-    private func inviteLinkRow(_ bubble: Bubble) -> some View {
-        let url = InviteLink.url(for: bubble.inviteCode)
-        Divider().padding(.vertical, 2)
-        Text("Invite link").font(.rounded(.caption, weight: .heavy)).foregroundStyle(Hue.grape.text).textCase(.uppercase)
-        Text(verbatim: url.absoluteString)
-            .font(.footnote.monospaced()).foregroundStyle(Theme.brandText)
-            .lineLimit(1).truncationMode(.middle)
-            .textSelection(.enabled)
-            // Read as "Invite link, boolaa.ro/join/CODE" rather than the raw URL spelled out.
-            .accessibilityLabel(Text("Invite link"))
-            .accessibilityValue(Text(verbatim: url.host().map { "\($0)\(url.path())" } ?? url.absoluteString))
-            .accessibilityIdentifier("invite-link")
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: typeSize.isAccessibilitySize ? 1 : 2), spacing: 8) {
-            Button {
-                UIPasteboard.general.url = url
-                linkCopied = true
-                A11y.announce(String(localized: "Copied", comment: "VoiceOver announcement after copying the invite code or link"))
-                Task { try? await Task.sleep(for: .seconds(1.5)); linkCopied = false }
-            } label: {
-                Label("Copy link", systemImage: linkCopied ? "checkmark" : "link")
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(maxWidth: .infinity)
-            }
-            .accessibilityIdentifier("invite-copy-link")
-            ShareLink(item: String(localized: "Join my bubble “\(bubble.name)” on Boolaa: \(url.absoluteString)",
-                                   comment: "Share sheet text for the invite link; arguments are the bubble name and the link")) {
-                Label("Share link", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
-            }
-            .accessibilityIdentifier("invite-share-link")
-            Button { showInviteQR = true } label: {
-                Label("QR code", systemImage: "qrcode").frame(maxWidth: .infinity)
-            }
-            .accessibilityIdentifier("invite-qr-button")
-            if canManage {
-                Button { confirmRotate = true } label: {
-                    Label("New code", systemImage: "arrow.triangle.2.circlepath").frame(maxWidth: .infinity)
-                }
-                .disabled(rotating)
-                .accessibilityIdentifier("invite-rotate")
-            }
-        }
-        .font(.rounded(.subheadline, weight: .bold))
-        .lineLimit(2)
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .tint(Hue.grape.text)
-        .sensoryFeedback(.success, trigger: linkCopied) { _, now in now }
     }
 
     @ViewBuilder

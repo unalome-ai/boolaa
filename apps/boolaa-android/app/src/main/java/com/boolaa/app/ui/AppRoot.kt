@@ -48,6 +48,7 @@ fun AppRoot(debugHooks: DebugHooks = DebugHooks()) {
     val session = LocalAppContainer.current.session
     val state by session.state.collectAsStateWithLifecycle()
     val invite by session.pendingInvite.collectAsStateWithLifecycle()
+    val inviteFrom by session.pendingInviteFrom.collectAsStateWithLifecycle()
 
     LaunchedEffect(debugHooks) {
         if (debugHooks.signOut) session.signOut()
@@ -89,7 +90,7 @@ fun AppRoot(debugHooks: DebugHooks = DebugHooks()) {
         }
         // An opened invite link waits through sign-in and the device / age gates, then shows its join preview.
         val code = invite
-        if (code != null && (state.route == AppRoute.ONBOARDING || state.route == AppRoute.MAIN)) InviteSheet(code)
+        if (code != null && (state.route == AppRoute.ONBOARDING || state.route == AppRoute.MAIN)) InviteSheet(code, inviteFrom)
     }
 }
 

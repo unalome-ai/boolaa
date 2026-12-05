@@ -64,6 +64,75 @@ struct InviteLinkParsingTests {
         #expect(InviteLink.code(from: InviteLink.url(for: "CLIMB123")) == "CLIMB123")
     }
 
+    @Test func linksCarryTheInvitersFirstName() throws {
+        #expect(InviteLink.url(for: "FLAT2026", from: "Ana").absoluteString == "https://boolaa.ro/join/FLAT2026?from=Ana")
+        #expect(InviteLink.url(for: "FLAT2026", from: nil).absoluteString == "https://boolaa.ro/join/FLAT2026")
+        #expect(InviteLink.url(for: "FLAT2026", from: "").absoluteString == "https://boolaa.ro/join/FLAT2026")
+        #expect(InviteLink.url(for: "FLAT2026", from: "  \n ").absoluteString == "https://boolaa.ro/join/FLAT2026")
+        // URL-encoded, also the characters a query treats specially.
+        #expect(InviteLink.url(for: "FLAT2026", from: "Ștefan").absoluteString == "https://boolaa.ro/join/FLAT2026?from=%C8%98tefan")
+        #expect(InviteLink.url(for: "FLAT2026", from: "A&b=c+d#e").absoluteString == "https://boolaa.ro/join/FLAT2026?from=A%26b%3Dc%2Bd%23e")
+        // Round trip: the code and the name come back out.
+        let url = InviteLink.url(for: "k7m2-qx9p", from: "Zoë & Co")
+        #expect(InviteLink.code(from: url) == "K7M2QX9P")
+        #expect(InviteLink.from(url) == "Zoë & Co")
+    }
+
+    @Test func firstNameForSharing() {
+        #expect(InviteLink.firstName(of: "  Ana Maria Pop ") == "Ana")
+        #expect(InviteLink.firstName(of: "Ana\tMaria") == "Ana")
+        #expect(InviteLink.firstName(of: "Cher") == "Cher")
+        #expect(InviteLink.firstName(of: "") == nil)
+        #expect(InviteLink.firstName(of: "   ") == nil)
+        #expect(InviteLink.firstName(of: nil) == nil)
+        #expect(InviteLink.firstName(of: String(repeating: "x", count: 40) + " Pop") == String(repeating: "x", count: 30))
+    }
+
+    @Test(arguments: [
+        ("https://boolaa.ro/join/FLAT2026?from=Ana", "FLAT2026", "Ana"),
+        ("https://boolaa.ro/join/flat2026?from=Ana%20Maria", "FLAT2026", "Ana Maria"),
+        ("https://boolaa.ro/join/FLAT2026/?from=%C8%98tefan&utm_source=whatsapp", "FLAT2026", "Ștefan"),
+        ("https://www.boolaa.ro/join/K7M2-QX9P-RT?utm_source=x&from=Bob", "K7M2QX9PRT", "Bob"),
+        ("boolaa://join/CLIMB123?from=Carol", "CLIMB123", "Carol"),
+        ("ro.boolaa.app://join/CLIMB123?from=Carol", "CLIMB123", "Carol"),
+    ])
+    func parsesLinksWithTheQuery(raw: String, code: String, from: String) throws {
+        let url = try #require(URL(string: raw))
+        #expect(InviteLink.code(from: url) == code)
+        #expect(InviteLink.from(url) == from)
+    }
+
+    @Test(arguments: [
+        "https://boolaa.ro/join/FLAT2026",
+        "https://boolaa.ro/join/FLAT2026?from=",
+        "https://boolaa.ro/join/FLAT2026?from=%20%20",
+        "https://boolaa.ro/join/FLAT2026?from=%0A%09",
+        "https://boolaa.ro/join/FLAT2026?from=%E2%80%8B",       // zero-width space only
+        "https://boolaa.ro/join/FLAT2026?name=Ana",
+    ])
+    func ignoresAnEmptyFrom(raw: String) throws {
+        let url = try #require(URL(string: raw))
+        #expect(InviteLink.code(from: url) == "FLAT2026")
+        #expect(InviteLink.from(url) == nil)
+    }
+
+    @Test func sanitisesFrom() {
+        #expect(InviteLink.sanitizeFrom("  Ana  ") == "Ana")
+        #expect(InviteLink.sanitizeFrom("Ana \n\t  Maria") == "Ana Maria")
+        #expect(InviteLink.sanitizeFrom("A\u{0000}n\u{0007}a\u{007F}") == "Ana")
+        // Bidi overrides and zero-width characters can't disguise the label; emoji sequences survive.
+        #expect(InviteLink.sanitizeFrom("\u{202E}Ana\u{200B}") == "Ana")
+        #expect(InviteLink.sanitizeFrom("Ana 👩‍💻") == "Ana 👩‍💻")
+        // At most 30 characters, without a trailing space after the cut.
+        #expect(InviteLink.sanitizeFrom(String(repeating: "a", count: 45)) == String(repeating: "a", count: 30))
+        #expect(InviteLink.sanitizeFrom(String(repeating: "a", count: 29) + " bcd") == String(repeating: "a", count: 29))
+        // Markup stays literal text (rendered verbatim).
+        #expect(InviteLink.sanitizeFrom("**Bob** <b>") == "**Bob** <b>")
+        #expect(InviteLink.sanitizeFrom("") == nil)
+        #expect(InviteLink.sanitizeFrom(" \u{0001} ") == nil)
+        #expect(InviteLink.sanitizeFrom(nil) == nil)
+    }
+
     @Test func qrCodeIsCrispAndSquare() throws {
         let image = try #require(InviteLink.qrImage(for: "https://boolaa.ro/join/K7M2QX9PRT", scale: 10))
         let cg = try #require(image.cgImage)
@@ -98,7 +167,27 @@ struct InviteLinkSessionTests {
         #expect(SessionStore(api: api, device: device, defaults: defaults).pendingInviteCode == nil)
     }
 
-    /// Once the preview is on screen the code is no longer persisted: closing the app with the sheet open
+    @Test func keepsTheInvitersNameWithThePendingCode() throws {
+        let defaults = try #require(UserDefaults(suiteName: "invite-test-\(UUID().uuidString)"))
+        let api = BoolaaAPI(client: Backend.makeClient(config: try AppConfig.load(), authStorage: InMemoryAuthStorage()))
+        let device = DeviceIdentity(id: DeviceIdentity.generateID(), label: "test")
+        let store = SessionStore(api: api, device: device, defaults: defaults)
+        #expect(store.handleInviteURL(URL(string: "https://boolaa.ro/join/abcd-efgh?from=Ana%0A%20Maria")!))
+        #expect(store.pendingInviteCode == "ABCDEFGH")
+        #expect(store.pendingInviteFrom == "Ana Maria")
+        #expect(SessionStore(api: api, device: device, defaults: defaults).pendingInviteFrom == "Ana Maria")
+        // A link without a name replaces the old name.
+        #expect(store.handleInviteURL(URL(string: "https://boolaa.ro/join/WXYZ1234")!))
+        #expect(store.pendingInviteFrom == nil)
+        #expect(store.handleInviteURL(URL(string: "boolaa://join/WXYZ1234?from=Bob")!))
+        #expect(store.pendingInviteFrom == "Bob")
+        // Dismissing the preview drops both.
+        store.pendingInviteCode = nil
+        #expect(store.pendingInviteFrom == nil)
+        #expect(SessionStore(api: api, device: device, defaults: defaults).pendingInviteFrom == nil)
+    }
+
+    /// Once the preview is on screen    /// Once the preview is on screen the code is no longer persisted: closing the app with the sheet open
     /// must not bring the same preview back on every launch. It stays in memory until dismissed.
     @Test func shownInviteIsNotRestoredAfterRelaunch() throws {
         let defaults = try #require(UserDefaults(suiteName: "invite-test-\(UUID().uuidString)"))
@@ -125,6 +214,24 @@ struct InviteLinkStringTests {
         #expect(String(localized: "Open bubble", bundle: ro) == "Deschide bula")
         #expect(String(localized: "Join my bubble “\("Flat")” on Boolaa: \("https://boolaa.ro/join/X")", bundle: ro)
                 == "Intră în bula mea „Flat” pe Boolaa: https://boolaa.ro/join/X")
+    }
+
+    @Test(arguments: [
+        ("en", "Ana invited you to join “Flat”.", "Invite friends", "It's just you here. Invite your friends!"),
+        ("ro", "Ana te-a invitat în bula „Flat”.", "Invită prieteni", "Deocamdată ești doar tu aici. Invită-ți prietenii!"),
+        ("fr", "Ana t'a invité à rejoindre « Flat ».", "Inviter des amis", "Pour l'instant, il n'y a que toi ici. Invite tes amis\u{202F}!"),
+        ("es", "Ana te ha invitado a unirte a «Flat».", "Invitar amigos", "Por ahora solo estás tú. ¡Invita a tus amigos!"),
+        ("it", "Ana ti ha invitato a entrare in «Flat».", "Invita amici", "Per ora ci sei solo tu. Invita i tuoi amici!"),
+    ])
+    func inviteStringsInEveryLanguage(lang: String, invited: String, title: String, alone: String) throws {
+        let path = try #require(Bundle.main.path(forResource: lang, ofType: "lproj"))
+        let bundle = try #require(Bundle(path: path))
+        #expect(String(localized: "\("Ana") invited you to join “\("Flat")”.", bundle: bundle) == invited)
+        #expect(String(localized: "Invite friends", bundle: bundle) == title)
+        #expect(String(localized: "It's just you here. Invite your friends!", bundle: bundle) == alone)
+        #expect(lang == "en" || String(localized: "Invite", bundle: bundle) != "Invite")
+        let body = String(localized: "Anyone with this link or code can ask to join. Members approve each request.", bundle: bundle)
+        #expect(lang == "en" || body != "Anyone with this link or code can ask to join. Members approve each request.")
     }
 }
 

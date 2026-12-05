@@ -229,6 +229,7 @@ fun MainShell(initialTab: String? = null, initialOpen: String? = null, initialCh
             "links" -> navigator.openLinks()
             "profile" -> showProfile = true
             "addBubble" -> showAddBubble = true
+            "invite" -> container.session.state.value.currentBubble?.let { container.session.markInviteSheet(it.id) }
             "mascots" -> if (com.boolaa.app.BuildConfig.DEBUG) showMascots = true
         }
         // Screenshot aid (debug builds): a cheer toast on demand.

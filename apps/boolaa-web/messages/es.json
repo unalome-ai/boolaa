@@ -378,7 +378,11 @@
     "emptyHint": "Sé el primero: saluda, planea algo o comparte algo de picar.",
     "greeting": "¡Hola, {name}!",
     "whatsNew": "Novedades",
-    "waitingForApproval": "Esperan tu aprobación"
+    "waitingForApproval": "Esperan tu aprobación",
+    "invite": "Invitar",
+    "inviteTitle": "Invitar amigos",
+    "inviteBody": "Cualquiera con el enlace o el código puede pedir unirse. Los miembros aprueban cada solicitud.",
+    "alone": "Por ahora solo estás tú. ¡Invita a tus amigos!"
   },
   "errors": {
     "invalidInviteCode": "Ese código de invitación no corresponde a ninguna burbuja.",
@@ -595,7 +599,9 @@
     "invalidBody": "Puede que el enlace sea antiguo o que el código haya cambiado. Pide un enlace nuevo a un miembro.",
     "requestSent": "Solicitud enviada",
     "getApp": "Descarga la app",
-    "goToBoolaa": "Ir a Boolaa"
+    "goToBoolaa": "Ir a Boolaa",
+    "signedOutBodyFrom": "{name} te ha invitado a una burbuja en Boolaa. Inicia sesión o crea una cuenta para verla y pedir unirte.",
+    "invitedBy": "{name} te ha invitado a unirte a «{bubble}»."
   },
   "notifications": {
     "title": "Notificaciones",

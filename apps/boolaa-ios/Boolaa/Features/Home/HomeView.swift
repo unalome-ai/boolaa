@@ -76,6 +76,9 @@ final class HomeModel: CacheFirstModel {
     }
     @ObservationIgnored private let reloads = ReloadCoalescer()
 
+    /// The bubble has exactly one approved member (me): Home pushes the Invite pill.
+    var isAlone: Bool { loaded && memberIDs.count == 1 }
+
     /// Requests waiting for my vote (approved or rejected ones by me drop out; Settings lists them all).
     func requestsAwaitingVote(by me: UUID?) -> [JoinRequest] {
         requests.filter { r in !(me.map(r.approverIds.contains) ?? false) }
@@ -138,8 +141,11 @@ struct HomeView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 if let bubble = session.currentBubble {
-                    BubbleHero(bubble: bubble, firstName: session.profile?.displayName.split(separator: " ").first.map(String.init)) {
+                    BubbleHero(bubble: bubble, firstName: session.profile?.displayName.split(separator: " ").first.map(String.init),
+                               alone: model.isAlone) {
                         router.open(.links)
+                    } onInvite: {
+                        router.showInvite = true
                     }
                     .popIn(0)
                 }
@@ -232,7 +238,11 @@ struct HomeView: View {
 struct BubbleHero: View {
     var bubble: Bubble
     var firstName: String?
+    /// Only the user is in the bubble: the Invite pill is filled and a hint sits under the pills.
+    var alone = false
     var onLinks: () -> Void
+    var onInvite: () -> Void = {}
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let hue = Hue.forID(bubble.id)
@@ -247,17 +257,27 @@ struct BubbleHero: View {
             if let d = bubble.description?.nilIfEmpty {
                 Text(verbatim: d).font(.subheadline.weight(.medium)).lineLimit(6)
             }
-            Button(action: onLinks) {
-                Label("Links", systemImage: "link")
-                    .font(.rounded(.subheadline))
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 44)
-                    .background(hue.onFill.opacity(0.16), in: Capsule())
-                    .overlay(Capsule().strokeBorder(hue.onFill.opacity(0.25), lineWidth: 1))
+            let pills = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+            pills {
+                Button(action: onLinks) {
+                    pill(Label("Links", systemImage: "link"), hue: hue, prominent: false)
+                }
+                .buttonStyle(.squish)
+                .accessibilityIdentifier("home-links")
+                Button(action: onInvite) {
+                    pill(Label { Text("Invite", comment: "Home card pill that opens the invite sheet") } icon: { Image(systemName: "person.badge.plus") },
+                         hue: hue, prominent: alone)
+                }
+                .buttonStyle(.squish)
+                .accessibilityIdentifier("home-invite")
             }
-            .buttonStyle(.squish)
             .padding(.top, 8)
-            .accessibilityIdentifier("home-links")
+            if alone {
+                Text("It's just you here. Invite your friends!", comment: "Home card hint when the user is the only member of the bubble")
+                    .font(.rounded(.footnote, weight: .semibold))
+                    .padding(.top, 2)
+                    .accessibilityIdentifier("home-alone-hint")
+            }
         }
         .foregroundStyle(hue.onFill)
         .padding(20)
@@ -276,6 +296,17 @@ struct BubbleHero: View {
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.hero, style: .continuous))
             .shadow(color: hue.fill.opacity(0.35), radius: 16, y: 10)
         }
+    }
+
+    /// A pill on the hero: translucent, or solid in the card's text colour (high contrast) when `prominent`.
+    private func pill(_ label: some View, hue: Hue, prominent: Bool) -> some View {
+        label
+            .font(.rounded(.subheadline, weight: prominent ? .heavy : .regular))
+            .foregroundStyle(prominent ? (hue.onFill == .white ? hue.deep : hue.glow) : hue.onFill)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(prominent ? hue.onFill : hue.onFill.opacity(0.16), in: Capsule())
+            .overlay(Capsule().strokeBorder(hue.onFill.opacity(prominent ? 0 : 0.25), lineWidth: 1))
     }
 }
 
