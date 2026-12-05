@@ -173,6 +173,7 @@
     <string name="unblock">Débloquer</string>
     <string name="url">Lien (URL)</string>
     <string name="whats_new">Quoi de neuf</string>
+    <string name="home_waiting_for_approval">En attente de ton approbation</string>
     <string name="you">Toi</string>
     <string name="you_suffix">(toi)</string>
     <string name="your_pending_requests">Tes demandes en attente</string>

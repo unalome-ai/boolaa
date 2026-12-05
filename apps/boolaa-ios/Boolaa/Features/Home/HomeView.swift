@@ -40,11 +40,13 @@ enum FeedItem: Identifiable, Hashable, Sendable {
         }
     }
 
-    /// Merges the sections into one feed, newest first.
+    /// Merges the sections into one feed, newest first. Chat is a single card: the newest message,
+    /// with the unread count on it (FeedCard), not one card per message.
     static func combine(messages: [ChatMessage], food: [FoodPost], market: [MarketItem],
                         events: [BubbleEvent], links: [SharedLink]) -> [FeedItem] {
+        let chat = messages.max { $0.createdAt < $1.createdAt }.map { [FeedItem.message($0)] } ?? []
         // Home never shows expired or handed-over food (docs/boolaa-spec.md, "Food expiry").
-        (messages.map(FeedItem.message) + food.filter { $0.isVisible(at: .now) }.map(FeedItem.food) + market.map(FeedItem.market)
+        return (chat + food.filter { $0.isVisible(at: .now) }.map(FeedItem.food) + market.map(FeedItem.market)
          + events.map(FeedItem.event) + links.map(FeedItem.link))
             .sorted { $0.date > $1.date }
     }
@@ -54,6 +56,9 @@ enum FeedItem: Identifiable, Hashable, Sendable {
 @Observable
 final class HomeModel: CacheFirstModel {
     var items: [FeedItem] = []
+    /// Pending requests to join the current bubble, and the members whose votes count.
+    var requests: [JoinRequest] = []
+    var memberIDs: Set<UUID> = []
     var loaded = false
     var failed = false
     var error: String?
@@ -65,6 +70,35 @@ final class HomeModel: CacheFirstModel {
         var market: [MarketItem]
         var events: [BubbleEvent]
         var links: [SharedLink]
+        // Optional so a cache written before they existed still decodes.
+        var requests: [JoinRequest]? = nil
+        var memberIDs: [UUID]? = nil
+    }
+    @ObservationIgnored private let reloads = ReloadCoalescer()
+
+    /// Requests waiting for my vote (approved or rejected ones by me drop out; Settings lists them all).
+    func requestsAwaitingVote(by me: UUID?) -> [JoinRequest] {
+        requests.filter { r in !(me.map(r.approverIds.contains) ?? false) }
+    }
+
+    /// Keeps the join requests (and the member count their progress needs) live while Home is shown.
+    func listen(api: BoolaaAPI, bubbleID: UUID) async {
+        await LiveChanges.observe(
+            api.client,
+            topic: "home:\(bubbleID.uuidString.lowercased())",
+            watches: [
+                .init(table: "bubble_members", column: "bubble_id", equals: bubbleID,
+                      deleteMatches: { LiveChanges.record($0, "bubble_id", is: bubbleID) }),
+                .init(table: "join_requests", column: "bubble_id", equals: bubbleID,
+                      deleteMatches: { [weak self] old in
+                          guard let id = LiveChanges.id(of: old) else { return false }
+                          return await self?.requests.contains { $0.id == id } ?? false
+                      }),
+            ],
+            onChange: { [weak self] in
+                self?.reloads.schedule { [weak self] in await self?.load(api: api, bubbleID: bubbleID) }
+            }
+        )
     }
 
     /// The cached feed first (offline / slow network), then the server's.
@@ -75,14 +109,19 @@ final class HomeModel: CacheFirstModel {
                 // Cached upcoming events may have started meanwhile; the feed only lists upcoming ones.
                 items = FeedItem.combine(messages: s.messages, food: s.food, market: s.market,
                                          events: s.events.filter { $0.datetime >= .now }, links: s.links)
+                requests = s.requests ?? []
+                memberIDs = Set(s.memberIDs ?? [])
             },
             fetch: {
-                async let m = api.chatMessages(bubbleID: bubbleID, limit: 5, includeDeleted: false)
+                async let m = api.chatMessages(bubbleID: bubbleID, limit: 1, includeDeleted: false)
                 async let f = api.foodPosts(bubbleID: bubbleID, limit: 5)
                 async let i = api.marketItems(bubbleID: bubbleID, limit: 5)
                 async let e = api.upcomingEvents(bubbleID: bubbleID, limit: 5)
                 async let l = api.links(bubbleID: bubbleID, limit: 5)
-                return try await Snapshot(messages: m, food: f, market: i, events: e, links: l)
+                async let r = api.joinRequests(bubbleID: bubbleID)
+                async let mem = api.members(bubbleID: bubbleID)
+                return try await Snapshot(messages: m, food: f, market: i, events: e, links: l,
+                                          requests: r, memberIDs: mem.map(\.userId))
             })
     }
 }
@@ -91,6 +130,7 @@ struct HomeView: View {
     @Environment(SessionStore.self) private var session
     @Environment(Connectivity.self) private var connectivity
     @Environment(ShellRouter.self) private var router
+    @Environment(UnreadStore.self) private var unread
     @State private var model = HomeModel()
 
     var body: some View {
@@ -101,6 +141,21 @@ struct HomeView: View {
                         router.open(.links)
                     }
                     .popIn(0)
+                }
+                let awaiting = model.requestsAwaitingVote(by: session.userID)
+                if !awaiting.isEmpty {
+                    SectionHeader(title: LocalizedStringResource("Waiting for your approval", comment: "Home section title: join requests the user hasn't approved or rejected yet"),
+                                  count: awaiting.count, hue: .mint)
+                        .accessibilityIdentifier("home-requests")
+                    ForEach(awaiting) { request in
+                        JoinRequestRow(request: request, memberIDs: model.memberIDs,
+                                       maxSize: session.currentBubble?.maxSize ?? .max, myID: session.userID) {
+                            await vote { _ = try await session.api.approveJoinRequest(id: request.id) }
+                        } onReject: {
+                            await vote { try await session.api.rejectJoinRequest(id: request.id) }
+                        }
+                        .motionTransition(.scale(scale: 0.9).combined(with: .opacity))
+                    }
                 }
                 // After the first bubble: explain, then (on tap) the iOS prompt. Never at launch.
                 PushPermissionCard(showsDismiss: true).transition(.opacity)
@@ -115,7 +170,7 @@ struct HomeView: View {
                     SectionHeader(title: "What's new")
                 }
                 ForEach(Array(model.items.enumerated()), id: \.element.id) { index, item in
-                    Button { open(item) } label: { FeedCard(item: item) }
+                    Button { open(item) } label: { FeedCard(item: item, unread: unread.count(for: session.currentBubble?.id)) }
                         .buttonStyle(.squish)
                         .safetyContextMenu(item.reportTarget)
                         .scrollFade()
@@ -132,6 +187,12 @@ struct HomeView: View {
         .task(id: connectivity.refreshGeneration) { await reload() }
         .autoRetry(failed: model.failed) { await reload() }
         .errorAlert($model.error)
+        .task(id: session.currentBubble?.id) {
+            guard let id = session.currentBubble?.id else { return }
+            await model.listen(api: session.api, bubbleID: id)
+        }
+        // A new message (the unread count moves): refresh the chat card's preview.
+        .onChange(of: unread.count(for: session.currentBubble?.id)) { Task { await reload() } }
         // Admitted to a bubble: Home cheers once, in that bubble's colour (§8.4).
         .task(id: session.currentBubble?.id) {
             guard let bubble = session.currentBubble, session.takeWelcome(for: bubble.id) else { return }
@@ -143,6 +204,14 @@ struct HomeView: View {
     private func reload() async {
         guard let id = session.currentBubble?.id else { return }
         await model.load(api: session.api, bubbleID: id)
+    }
+
+    /// Approve / reject from Home, then reload (the row drops out once I've voted).
+    private func vote(_ action: () async throws -> Void) async {
+        do {
+            try await action()
+            await reload()
+        } catch { model.error = error.userMessage }
     }
 
     private func open(_ item: FeedItem) {
@@ -211,6 +280,8 @@ struct BubbleHero: View {
 
 struct FeedCard: View {
     var item: FeedItem
+    /// Unread chat messages in the bubble, shown on the chat card only.
+    var unread = 0
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -224,6 +295,7 @@ struct FeedCard: View {
                     // §8.5 sticker: the kind on the feature gradient, tilted (upright at the accessibility sizes).
                     StickerLabel(text: kind, kind: sticker)
                     if !large { Spacer() }
+                    if case .message = item { UnreadBadge(count: unread) }
                     Text(item.date.relativeShort).font(.caption).foregroundStyle(Theme.inkSecondary).lineLimit(large ? 2 : 1)
                 }
                 Text(verbatim: title).font(.rounded(.body, weight: .bold)).lineLimit(large ? 5 : 2).foregroundStyle(.primary)

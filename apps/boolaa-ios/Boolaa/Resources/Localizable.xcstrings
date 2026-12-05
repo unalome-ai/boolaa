@@ -13048,6 +13048,35 @@
         }
       }
     },
+    "Waiting for your approval" : {
+      "comment" : "Home section title: join requests the user hasn't approved or rejected yet",
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperan tu aprobación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de ton approbation"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa della tua approvazione"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Așteaptă aprobarea ta"
+          }
+        }
+      }
+    },
     "We can't read that image. Try a different photo." : {
       "localizations" : {
         "es" : {

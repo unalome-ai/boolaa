@@ -713,7 +713,7 @@ private fun InviteQrDialog(bubbleName: String, link: String, onDismiss: () -> Un
 }
 
 @Composable
-private fun RequestRow(request: JoinRequest, members: List<BubbleMember>, maxSize: Int, me: String, onApprove: () -> Unit, onReject: () -> Unit, modifier: Modifier = Modifier) {
+internal fun RequestRow(request: JoinRequest, members: List<BubbleMember>, maxSize: Int, me: String, onApprove: () -> Unit, onReject: () -> Unit, modifier: Modifier = Modifier) {
     val needed = JoinRequest.approvalsNeeded(members.size)
     // Only current members' votes count (approve_join_request / try_admit_join_request).
     val approvals = JoinRequest.currentApprovals(request, members.map { it.userId })

@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -47,7 +48,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.boolaa.app.AppContainer
 import com.boolaa.app.R
 import com.boolaa.app.core.Formats
+import com.boolaa.app.core.LiveTables
+import com.boolaa.app.core.TableWatch
 import com.boolaa.app.model.Bubble
+import com.boolaa.app.model.BubbleMember
+import com.boolaa.app.model.JoinRequest
+import com.boolaa.app.ui.components.UnreadBadge
+import com.boolaa.app.ui.settings.RequestRow
 import com.boolaa.app.model.BubbleEvent
 import com.boolaa.app.model.ChatMessage
 import com.boolaa.app.model.FoodPost
@@ -103,13 +110,13 @@ sealed class FeedItem {
     data class Link(val link: SharedLink) : FeedItem() { override val key = "l-${link.id}"; override val date = link.createdAt }
 
     companion object {
-        /** Merges the sections into one feed, newest first. */
+        /** Merges the sections into one feed, newest first. Chat is one card: the newest message (FeedCard shows the unread count). */
         fun combine(
             messages: List<ChatMessage>, food: List<FoodPost>, market: List<MarketItem>,
             events: List<BubbleEvent>, links: List<SharedLink>, now: java.time.Instant = java.time.Instant.now(),
         ): List<FeedItem> =
             // Expired and handed-over food is never rendered (docs/boolaa-spec.md "Requests and picking").
-            (messages.filterNot { it.isDeleted }.map(::Message) + com.boolaa.app.core.FoodExpiry.visible(food, now).map(::Food) + market.map(::Market) + events.map(::Event) + links.map(::Link))
+            (listOfNotNull(messages.filterNot { it.isDeleted }.maxByOrNull { it.createdAt }?.let(::Message)) + com.boolaa.app.core.FoodExpiry.visible(food, now).map(::Food) + market.map(::Market) + events.map(::Event) + links.map(::Link))
                 .sortedByDescending { it.date }
     }
 }
@@ -117,6 +124,37 @@ sealed class FeedItem {
 class HomeViewModel(private val container: AppContainer, private val bubbleId: String) : BaseViewModel() {
     private val _items = MutableStateFlow<List<FeedItem>?>(null)
     val items = _items.asStateFlow()
+    /** Pending requests to join this bubble, and the members whose votes count (their progress line). */
+    private val _requests = MutableStateFlow<List<JoinRequest>>(emptyList())
+    val requests = _requests.asStateFlow()
+    private val _members = MutableStateFlow<List<BubbleMember>>(emptyList())
+    val members = _members.asStateFlow()
+
+    /** Join requests and members stay live while Home exists (both tables are in the realtime publication). */
+    private val live = LiveTables.open(
+        container.api.client, viewModelScope, "home:$bubbleId",
+        listOf(TableWatch("bubble_members", "bubble_id", bubbleId), TableWatch("join_requests", "bubble_id", bubbleId)),
+    ) { table, action ->
+        val relevant = when (table) {
+            "bubble_members" -> LiveTables.oldValue(action, "bubble_id")?.let { it == bubbleId } ?: true
+            else -> LiveTables.oldValue(action, "id")?.let { id -> _requests.value.any { it.id == id } } ?: true
+        }
+        if (relevant) load()
+    }
+
+    override fun onCleared() {
+        container.appScope.launch { live.close() }
+    }
+
+    fun approve(r: JoinRequest) = launchCatching(trackBusy = false) {
+        if (container.api.approveJoinRequest(r.id)) container.session.reload()
+        load()
+    }
+
+    fun reject(r: JoinRequest) = launchCatching(trackBusy = false) {
+        container.api.rejectJoinRequest(r.id)
+        load()
+    }
 
     private val cacheKey = com.boolaa.app.core.CacheKeys.home(bubbleId)
     /** What Home caches: the five lists it combines (docs/boolaa-spec.md "Offline and poor network"). */
@@ -124,7 +162,11 @@ class HomeViewModel(private val container: AppContainer, private val bubbleId: S
 
     init {
         offlineAware(container, cached, cacheKey, HomeSnapshot.serializer()) { load() }
-        viewModelScope.launch { cached.collect { snap -> if (snap != null && _items.value == null) _items.value = snap.combine() } }
+        viewModelScope.launch {
+            cached.collect { snap ->
+                if (snap != null && _items.value == null) { _items.value = snap.combine(); _requests.value = snap.requests; _members.value = snap.members }
+            }
+        }
         load()
         reloadOnBlockChange(container.session) { load() }
     }
@@ -138,9 +180,13 @@ class HomeViewModel(private val container: AppContainer, private val bubbleId: S
             val i = async { api.marketItems(bubbleId, 5) }
             val e = async { api.upcomingEvents(bubbleId, 5) }
             val l = async { api.links(bubbleId, 5) }
-            HomeSnapshot(m.await(), f.await(), i.await(), e.await(), l.await())
+            val r = async { api.joinRequests(bubbleId) }
+            val mem = async { api.members(bubbleId) }
+            HomeSnapshot(m.await(), f.await(), i.await(), e.await(), l.await(), r.await(), mem.await())
         }
         _items.value = snapshot.combine()
+        _requests.value = snapshot.requests
+        _members.value = snapshot.members
         saveCache(container, cacheKey, HomeSnapshot.serializer(), snapshot)
     }
 }
@@ -152,6 +198,8 @@ data class HomeSnapshot(
     val market: List<com.boolaa.app.model.MarketItem> = emptyList(),
     val events: List<com.boolaa.app.model.BubbleEvent> = emptyList(),
     val links: List<com.boolaa.app.model.SharedLink> = emptyList(),
+    val requests: List<JoinRequest> = emptyList(),
+    val members: List<BubbleMember> = emptyList(),
 ) {
     fun combine() = FeedItem.combine(messages, food, market, events, links)
 }
@@ -166,7 +214,16 @@ fun HomeScreen(navigator: ShellNavigator) {
     val items by vm.items.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val issue by vm.loadIssue.collectAsStateWithLifecycle()
+    val requests by vm.requests.collectAsStateWithLifecycle()
+    val members by vm.members.collectAsStateWithLifecycle()
+    val unreadCounts by container.unread.counts.collectAsStateWithLifecycle()
+    val unread = unreadCounts[bubble.id]?.unreadCount ?: 0
+    val me = state.userId.orEmpty()
+    // Requests waiting for my vote; once I've approved, a request drops out here (Settings lists them all).
+    val awaiting = requests.filterNot { me in it.approverIds }
     val listState = rememberLazyListState()
+    // A new message moves the unread count: refresh the chat card's preview.
+    LaunchedEffect(unread) { if (vm.items.value != null) vm.load() }
     // The view model outlives the screen (tab switches, chat, config changes) and the feed isn't live: reload
     // quietly whenever Home comes back, so messages sent meanwhile show up without a pull to refresh.
     LaunchedEffect(vm) { if (vm.items.value != null) vm.load() }
@@ -182,6 +239,14 @@ fun HomeScreen(navigator: ShellNavigator) {
             item(key = "hero-${bubble.id}") {
                 BubbleHero(bubble, firstName, onLinks = navigator::openLinks, modifier = Modifier.scrollFade(listState, "hero-${bubble.id}").popIn(0))
             }
+            if (awaiting.isNotEmpty()) {
+                item(key = "requests-header") {
+                    SectionHeader(stringResource(R.string.home_waiting_for_approval), count = awaiting.size, hue = Hue.mint, modifier = Modifier.testTag("home-requests"))
+                }
+                items(awaiting, key = { "request-${it.id}" }) { r ->
+                    RequestRow(r, members, bubble.maxSize, me, onApprove = { vm.approve(r) }, onReject = { vm.reject(r) })
+                }
+            }
             // Push: the permission is asked from this card's button, never at launch.
             item(key = "notifications-ask") { NotificationsAskCard() }
             val list = items
@@ -194,7 +259,7 @@ fun HomeScreen(navigator: ShellNavigator) {
                 else -> {
                     item(key = "whats-new") { SectionHeader(stringResource(R.string.whats_new), modifier = Modifier.popIn(1)) }
                     itemsIndexed(list, key = { _, it -> it.key }) { index, item ->
-                        FeedCard(item, Modifier.scrollFade(listState, item.key).popIn(index + 1), onClick = {
+                        FeedCard(item, Modifier.scrollFade(listState, item.key).popIn(index + 1), unread = unread, onClick = {
                             when (item) {
                                 is FeedItem.Message -> navigator.openChat()
                                 is FeedItem.Food -> navigator.openTab(MainTab.FOOD)
@@ -251,7 +316,7 @@ fun BubbleHero(bubble: Bubble, firstName: String?, onLinks: () -> Unit, modifier
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun FeedCard(item: FeedItem, modifier: Modifier = Modifier, onClick: () -> Unit = {}) {
+fun FeedCard(item: FeedItem, modifier: Modifier = Modifier, unread: Int = 0, onClick: () -> Unit = {}) {
     val locale = LocalConfiguration.current.locales[0]
     val c = BoolaaTheme.colors
     val feature = when (item) {
@@ -308,7 +373,11 @@ fun FeedCard(item: FeedItem, modifier: Modifier = Modifier, onClick: () -> Unit 
             // The kind sticker (§8.5) and the time share a line when they fit and wrap at large font sizes or long translations.
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
                 StickerLabel(stringResource(kind).uppercase(locale), sticker, Modifier.padding(end = 8.dp))
-                Text(Formats.relative(item.date, locale), style = Type.caption2, color = c.textSecondary, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Chat is one card: the unread count of the bubble's chat sits next to the time.
+                    if (item is FeedItem.Message) UnreadBadge(unread)
+                    Text(Formats.relative(item.date, locale), style = Type.caption2, color = c.textSecondary, maxLines = 1)
+                }
             }
             Text(title, style = Type.feedTitle, color = c.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             subtitle?.let { Text(it, style = Type.subheadline, color = c.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis) }

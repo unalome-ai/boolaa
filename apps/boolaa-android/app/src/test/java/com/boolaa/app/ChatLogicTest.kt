@@ -171,6 +171,14 @@ class ChatLogicTest {
         assertFalse(msg("p", 1, content = "caption", image = "$bob/p.jpg").isPhotoOnly)
     }
 
+    @Test fun home_shows_one_chat_card_with_the_newest_message() {
+        val feed = FeedItem.combine(
+            messages = listOf(msg("a", 10), msg("c", 30), msg("b", 20)),
+            food = emptyList(), market = emptyList(), events = emptyList(), links = emptyList(),
+        )
+        assertEquals(listOf("m-c"), feed.map { it.key })
+    }
+
     @Test fun message_not_found_maps_to_chat_message_gone() {
         assertEquals(UserFacingError.CHAT_MESSAGE_GONE, UserFacingError.classify("message not found", "P0001"))
         assertEquals(R.string.error_chat_message_gone, UserFacingError.CHAT_MESSAGE_GONE.message)

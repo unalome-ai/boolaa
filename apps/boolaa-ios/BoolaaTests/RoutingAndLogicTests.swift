@@ -112,6 +112,26 @@ struct FeatureLogicTests {
         #expect(Set(feed.map(\.id)).count == feed.count)
     }
 
+    @Test func homeFeedShowsOneChatCardWithTheNewestMessage() throws {
+        let messages = try Fixture.decode([ChatMessage].self, "chat")
+        #expect(messages.count > 1)
+        let feed = FeedItem.combine(messages: messages, food: [], market: [], events: [], links: [])
+        let chat = feed.compactMap { item -> ChatMessage? in if case .message(let m) = item { m } else { nil } }
+        #expect(chat.map(\.id) == [messages.max { $0.createdAt < $1.createdAt }!.id])
+        #expect(FeedItem.combine(messages: [], food: [], market: [], events: [], links: []).isEmpty)
+    }
+
+    @Test @MainActor func homeRequestsAwaitingMyVote() {
+        let me = UUID(), other = UUID()
+        func request(approvers: [UUID]) -> JoinRequest {
+            JoinRequest(id: UUID(), userId: UUID(), bubbleId: UUID(), approverIds: approvers, createdAt: .now)
+        }
+        let open = request(approvers: [other]), voted = request(approvers: [me, other])
+        let model = HomeModel()
+        model.requests = [open, voted]
+        #expect(model.requestsAwaitingVote(by: me).map(\.id) == [open.id])
+    }
+
     @Test @MainActor func marketFilter() throws {
         let items = try Fixture.decode([MarketItem].self, "market")
         #expect(MarketModel.filter(items, by: nil).count == items.count)

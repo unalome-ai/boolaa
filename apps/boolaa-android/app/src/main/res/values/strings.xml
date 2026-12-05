@@ -180,6 +180,7 @@
     <string name="unblock">Unblock</string>
     <string name="url">Link (URL)</string>
     <string name="whats_new">What\'s new</string>
+    <string name="home_waiting_for_approval">Waiting for your approval</string>
     <string name="you">You</string>
     <string name="you_suffix">(you)</string>
     <string name="your_pending_requests">Your pending requests</string>
