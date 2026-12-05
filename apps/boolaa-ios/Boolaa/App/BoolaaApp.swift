@@ -16,6 +16,7 @@ struct BoolaaApp: App {
         _safety = State(initialValue: SafetyStore(session: session))
         _unread = State(initialValue: UnreadStore(session: session))
         PushCenter.shared.session = session
+        WidgetSync.shared.session = session
         // Pull to refresh: the platform indicator tinted grape (design-system.md §8.3).
         UIRefreshControl.appearance().tintColor = UIColor(Hue.grape.fill)
     }
@@ -41,7 +42,10 @@ struct BoolaaApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await PushCenter.shared.sessionBecameReady() } }
                     // Back from the background: visible screens refetch and resubscribe (Connectivity).
-                    if phase == .background { Connectivity.shared.appDidEnterBackground() }
+                    if phase == .background {
+                        Connectivity.shared.appDidEnterBackground()
+                        WidgetSync.shared.appDidEnterBackground()
+                    }
                     if phase == .active { Connectivity.shared.appBecameActive() }
                 }
                 // Back online (or foreground): re-run the device check if the app started from its cached view,
@@ -55,6 +59,8 @@ struct BoolaaApp: App {
                 .onOpenURL { url in
                     // Google Sign-In's redirect, an invite link (boolaa://join/…, ro.boolaa.app://join/…, or a
                     // universal link delivered as a URL), else an OAuth / email-link callback (ro.boolaa.app://auth/callback).
+                    // A widget tap: ro.boolaa.app://widget/<kind>?bubble=<id> (same scheme as the auth callback).
+                    if let link = WidgetKind.parse(url) { PushCenter.shared.openWidget(link.kind, bubble: link.bubble); return }
                     if GIDSignIn.sharedInstance.handle(url) { return }
                     if session.handleInviteURL(url) { return }
                     guard url.scheme == AppConfig.authCallbackURL.scheme else { return }

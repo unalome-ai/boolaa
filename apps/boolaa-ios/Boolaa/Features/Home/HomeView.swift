@@ -123,6 +123,7 @@ final class HomeModel: CacheFirstModel {
                 return try await Snapshot(messages: m, food: f, market: i, events: e, links: l,
                                           requests: r, memberIDs: mem.map(\.userId))
             })
+        WidgetSync.shared.scheduleRefresh()
     }
 }
 

@@ -138,6 +138,19 @@ final class PushCenter {
         pendingRoute = PushRoute(payload: payload)
     }
 
+    /// A widget tap opens the same screens as the matching notification; join requests open Home,
+    /// whose "Waiting for your approval" section lists them.
+    func openWidget(_ kind: WidgetKind, bubble: UUID?) {
+        guard let bubble else { return }
+        let push: PushKind = switch kind {
+        case .chat: .chat
+        case .events: .newEvent
+        case .requests: .approval
+        case .food: .food
+        }
+        pendingRoute = PushRoute(payload: PushPayload(kind: push, bubbleID: bubble))
+    }
+
     func presentation(for payload: PushPayload?) -> UNNotificationPresentationOptions {
         let active = UIApplication.shared.applicationState == .active
         return PushRules.presentation(for: payload, visibleChat: active ? visibleChatBubble : nil)

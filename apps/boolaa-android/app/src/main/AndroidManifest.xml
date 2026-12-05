@@ -89,6 +89,53 @@
                 android:resource="@xml/camera_paths" />
         </provider>
 
+        <!-- Home-screen widgets (widget/BoolaaWidgets.kt, docs/boolaa-spec.md "Widgets"). -->
+        <receiver
+            android:name=".widget.ChatWidgetReceiver"
+            android:exported="true"
+            android:label="@string/chat">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_chat" />
+        </receiver>
+        <receiver
+            android:name=".widget.EventWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_next_event">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_event" />
+        </receiver>
+        <receiver
+            android:name=".widget.RequestsWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_join_requests">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_requests" />
+        </receiver>
+        <receiver
+            android:name=".widget.FoodWidgetReceiver"
+            android:exported="true"
+            android:label="@string/tab_food">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_food" />
+        </receiver>
+        <receiver
+            android:name=".widget.OverviewWidgetReceiver"
+            android:exported="true"
+            android:label="@string/widget_your_bubble">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_overview" />
+        </receiver>
+
         <!-- Persists the per-app language below API 33 (AppCompatDelegate.setApplicationLocales). -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

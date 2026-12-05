@@ -58,6 +58,9 @@ struct MainShellView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await unread.refresh() } }
         }
+        // Home-screen widgets follow the selected bubble and its unread count.
+        .onChange(of: session.currentBubble?.id, initial: true) { _, _ in WidgetSync.shared.scheduleRefresh() }
+        .onChange(of: unread.counts) { _, _ in WidgetSync.shared.scheduleRefresh() }
         .onChange(of: session.bubbles.map(\.id)) { _, _ in
             Task { await unread.refresh() }
         }

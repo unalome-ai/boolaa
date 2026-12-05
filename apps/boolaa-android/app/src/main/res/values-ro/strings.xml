@@ -378,4 +378,16 @@
     <string name="offline_sending">Se trimite…</string>
     <string name="offline_not_sent_tap_to_retry">Nu s-a trimis — atinge ca să încerci din nou</string>
     <string name="offline_discard">Nu trimite</string>
+    <!-- Home-screen widgets (docs/boolaa-spec.md, "Widgets") -->
+    <string name="widget_next_event">Următorul eveniment</string>
+    <string name="widget_join_requests">Cereri de alăturare</string>
+    <string name="widget_your_bubble">Bula ta</string>
+    <string name="widget_sign_in">Deschide Boolaa ca să te autentifici</string>
+    <string name="widget_nothing_planned">Nimic plănuit încă</string>
+    <string name="widget_nobody_waiting">Nu așteaptă nimeni</string>
+    <string name="widget_desc_chat">Cel mai nou mesaj din bula ta și câte mesaje n-ai citit.</string>
+    <string name="widget_desc_event">Următorul eveniment din bula ta.</string>
+    <string name="widget_desc_requests">Oamenii care așteaptă aprobarea ta ca să intre.</string>
+    <string name="widget_desc_food">Cea mai nouă mâncare împărțită în bula ta.</string>
+    <string name="widget_desc_overview">Chatul, următorul eveniment, cererile de alăturare și mâncarea din bula ta, dintr-o privire.</string>
 </resources>

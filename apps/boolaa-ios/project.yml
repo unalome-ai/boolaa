@@ -35,11 +35,14 @@ targets:
     platform: iOS
     sources:
       - path: Boolaa
+      - path: Shared
     dependencies:
       - package: Supabase
         product: Supabase
       - package: GoogleSignIn
         product: GoogleSignIn
+      - target: BoolaaWidgets
+        embed: true
     entitlements:
       path: Boolaa/Resources/Boolaa.entitlements
       properties:
@@ -49,6 +52,8 @@ targets:
         # Push Notifications capability (docs/push-notifications.md §8). Archive/export with a distribution
         # profile turns this into `production`; Debug builds from Xcode use the APNs sandbox.
         aps-environment: development
+        # Home-screen widgets read the snapshot the app writes here (Shared/WidgetSnapshot.swift).
+        com.apple.security.application-groups: [group.ro.boolaa.app]
     info:
       path: Boolaa/Resources/Info.plist
       properties:
@@ -62,6 +67,9 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Background app refresh keeps the widgets current (WidgetSync).
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [ro.boolaa.app.widget-refresh]
         SupabaseURL: $(SUPABASE_URL)
         SupabaseAnonKey: $(SUPABASE_ANON_KEY)
         WebBaseURL: $(WEB_BASE_URL)
@@ -91,6 +99,35 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO
+
+  BoolaaWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: BoolaaWidgets
+      - path: Shared
+      - path: Boolaa/Core/Theme.swift
+      - path: Boolaa/Core/AppLanguage.swift
+    entitlements:
+      path: BoolaaWidgets/BoolaaWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.ro.boolaa.app]
+    info:
+      path: BoolaaWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Boolaa
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ro, fr, es, it]
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "6"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ro.boolaa.app.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
 
   BoolaaTests:
     type: bundle.unit-test

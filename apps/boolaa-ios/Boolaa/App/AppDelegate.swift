@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         center.setNotificationCategories(PushRules.categories)
+        WidgetSync.shared.registerBackgroundRefresh()
         return true
     }
 
@@ -32,6 +33,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
                                             withCompletionHandler completionHandler: @escaping @Sendable (UNNotificationPresentationOptions) -> Void) {
         let payload = PushPayload(userInfo: notification.request.content.userInfo)
         Task { @MainActor in
+            if payload != nil { WidgetSync.shared.scheduleRefresh() }
             completionHandler(await PushCenter.shared.presentation(for: payload))
         }
     }

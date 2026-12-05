@@ -378,4 +378,16 @@
     <string name="offline_sending">Invio in corso…</string>
     <string name="offline_not_sent_tap_to_retry">Non inviato — tocca per riprovare</string>
     <string name="offline_discard">Non inviare</string>
+    <!-- Home-screen widgets (docs/boolaa-spec.md, "Widgets") -->
+    <string name="widget_next_event">Prossimo evento</string>
+    <string name="widget_join_requests">Richieste di adesione</string>
+    <string name="widget_your_bubble">La tua bolla</string>
+    <string name="widget_sign_in">Apri Boolaa per accedere</string>
+    <string name="widget_nothing_planned">Ancora niente in programma</string>
+    <string name="widget_nobody_waiting">Nessuno in attesa</string>
+    <string name="widget_desc_chat">L\'ultimo messaggio della tua bolla e quanti non hai letto.</string>
+    <string name="widget_desc_event">Il prossimo evento della tua bolla.</string>
+    <string name="widget_desc_requests">Le persone che aspettano la tua approvazione per entrare.</string>
+    <string name="widget_desc_food">L\'ultimo cibo condiviso nella tua bolla.</string>
+    <string name="widget_desc_overview">La chat, il prossimo evento, le richieste di adesione e il cibo della tua bolla, a colpo d\'occhio.</string>
 </resources>

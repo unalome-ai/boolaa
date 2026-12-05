@@ -228,6 +228,7 @@ final class SessionStore {
         // Privacy: nothing of this account stays on the device for the next one.
         OfflineCache.shared.clearAll()
         ChatOutbox.shared.clearAll()
+        WidgetSync.shared.signedOut()
         if suspension?.kind != .signInBlocked { suspension = nil }
         isRestoringSession = false
     }

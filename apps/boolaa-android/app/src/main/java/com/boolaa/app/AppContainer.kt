@@ -16,11 +16,15 @@ import com.boolaa.app.model.ChatMessage
 import com.boolaa.app.push.PushManager
 import com.boolaa.app.state.SessionStore
 import com.boolaa.app.state.UnreadStore
+import com.boolaa.app.widget.WidgetSync
 import io.github.jan.supabase.postgrest.exception.PostgrestRestException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -64,12 +68,15 @@ class AppContainer(context: Context) {
     }
     /** Signed `chat.images` URLs, cached per path for their hour. */
     val chatImages = ChatImageUrls(api)
+    /** Home-screen widgets' snapshot of the selected bubble (widget/WidgetSync.kt). */
+    val widgets = WidgetSync(appContext, api, session, appScope)
 
     init {
         session.onSignedIn = { userId -> outbox.restore(userId) }
         // Privacy: nothing of one account is left for the next (cache, unsent messages, decoded photos).
         session.onSignedOut = {
             outbox.clear()
+            widgets.signedOut()
             appScope.launch(Dispatchers.IO) {
                 offlineCache.clearAll()
                 runCatching {
@@ -79,6 +86,11 @@ class AppContainer(context: Context) {
         }
         // Back online (or back in front): send what waited.
         appScope.launch { connectivity.refresh.drop(1).collect { outbox.flush() } }
+        // Widgets follow the selected bubble and its unread count.
+        appScope.launch {
+            combine(session.state.map { it.userId to it.currentBubble?.id }.distinctUntilChanged(), unread.counts) { s, _ -> s }
+                .collect { (userId, _) -> if (userId != null) widgets.scheduleRefresh() }
+        }
     }
 
     /**

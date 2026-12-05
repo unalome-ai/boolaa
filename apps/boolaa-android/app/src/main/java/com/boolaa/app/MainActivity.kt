@@ -78,6 +78,8 @@ class MainActivity : AppCompatActivity() {
     /** `ro.boolaa.app://auth/callback?code=...` from the Apple Custom Tab or an email link (PKCE exchange). */
     private fun handleAuthDeeplink(intent: Intent?) {
         if (intent?.data?.scheme != com.boolaa.app.core.Backend.AUTH_SCHEME) return
+        // A widget tap without a bubble (signed out): just open the app.
+        if (intent.data?.host == "widget") return
         // A suspended or banned account comes back with error_code=user_banned: the "can't sign in" screen.
         if (UserBanned.inCallback(intent.dataString)) { container.session.markSignInBlocked(); return }
         container.api.client.handleDeeplinks(intent, onSessionSuccess = {}, onError = {

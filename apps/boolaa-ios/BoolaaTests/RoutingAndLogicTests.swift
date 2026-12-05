@@ -132,6 +132,47 @@ struct FeatureLogicTests {
         #expect(model.requestsAwaitingVote(by: me).map(\.id) == [open.id])
     }
 
+    @Test func widgetLinksRoundTrip() {
+        let bubble = UUID()
+        for kind in WidgetKind.allCases {
+            let parsed = WidgetKind.parse(kind.link(bubble: bubble))
+            #expect(parsed?.kind == kind && parsed?.bubble == bubble)
+        }
+        #expect(WidgetKind.parse(URL(string: "ro.boolaa.app://auth/callback?code=1")!) == nil)
+        #expect(WidgetKind.parse(URL(string: "ro.boolaa.app://widget/nope")!) == nil)
+        #expect(WidgetKind.parse(WidgetKind.chat.link(bubble: nil))?.bubble == nil)
+    }
+
+    @Test func widgetSnapshotDropsPastEventsAndExpiredFood() throws {
+        let now = Date.now
+        let s = WidgetSnapshot(signedIn: true, language: "ro", bubbleID: UUID(),
+                               events: [.init(title: "Brunch", date: now.addingTimeInterval(-60), going: 0),
+                                        .init(title: "Movie", date: now.addingTimeInterval(3600), going: 2)],
+                               food: [.init(poster: "Bob", text: "Soup", date: now, expiresAt: now.addingTimeInterval(-1)),
+                                      .init(poster: "Ana", text: "Bread", date: now)],
+                               updatedAt: now)
+        #expect(s.upcomingEvents(at: now).map(\.title) == ["Movie"])
+        #expect(s.availableFood(at: now).map(\.text) == ["Bread"])
+        let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try WidgetStore.save(s, to: dir)
+        #expect(WidgetStore.load(from: dir).events.map(\.title) == ["Brunch", "Movie"])
+        #expect(WidgetStore.load(from: dir.appending(path: "missing")) == .signedOut)
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    @Test @MainActor func widgetTapsRouteLikeNotifications() {
+        let bubble = UUID()
+        let push = PushCenter(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let expected: [WidgetKind: PushDestination] = [.chat: .chat, .events: .events, .requests: .home, .food: .food]
+        for (kind, destination) in expected {
+            push.openWidget(kind, bubble: bubble)
+            #expect(push.pendingRoute?.resolve(joined: [bubble]).destination == destination)
+        }
+        push.pendingRoute = nil
+        push.openWidget(.chat, bubble: nil)
+        #expect(push.pendingRoute == nil)
+    }
+
     @Test @MainActor func marketFilter() throws {
         let items = try Fixture.decode([MarketItem].self, "market")
         #expect(MarketModel.filter(items, by: nil).count == items.count)

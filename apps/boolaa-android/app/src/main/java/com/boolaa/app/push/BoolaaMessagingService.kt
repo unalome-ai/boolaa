@@ -16,6 +16,8 @@ class BoolaaMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
+        // Something changed in a bubble: the home-screen widgets refetch.
+        (application as BoolaaApplication).container.widgets.scheduleRefresh()
         val n = message.notification
         push.showForeground(
             title = n?.title ?: message.data["title"],
