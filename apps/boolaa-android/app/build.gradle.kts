@@ -131,6 +131,7 @@ dependencies {
 
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.glance.appwidget)
+    implementation(libs.work.runtime.ktx)
     implementation(libs.kotlinx.serialization.json)
     implementation(platform(libs.supabase.bom))
     implementation(libs.supabase.auth)

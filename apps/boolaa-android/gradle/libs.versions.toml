@@ -17,6 +17,8 @@ ktor = "3.6.1"
 coil = "3.4.0"
 # Home-screen widgets (Jetpack Glance).
 glance = "1.2.0"
+# Glance alone pulls WorkManager 2.7.1 (Room 2.2.5), whose generated database R8 strips: the release app crashed on launch.
+work = "2.11.2"
 zxing = "3.5.3"
 # okhttp 5.4+ (pulled in by Ktor 3.6 / Coil) requires compileSdk 37; API 36 is the newest installed SDK.
 okhttp = "5.3.2"
@@ -65,6 +67,7 @@ androidx-credentials-play = { module = "androidx.credentials:credentials-play-se
 googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
