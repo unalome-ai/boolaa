@@ -377,7 +377,8 @@
     "emptyTitle": "Nimic nou încă",
     "emptyHint": "Fii primul: salută, plănuiește ceva sau împarte o gustare.",
     "greeting": "Salut, {name}!",
-    "whatsNew": "Noutăți"
+    "whatsNew": "Noutăți",
+    "waitingForApproval": "Așteaptă aprobarea ta"
   },
   "errors": {
     "invalidInviteCode": "Codul de invitație nu corespunde niciunei bule.",

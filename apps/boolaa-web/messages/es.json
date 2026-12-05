@@ -377,7 +377,8 @@
     "emptyTitle": "Nada nuevo aún",
     "emptyHint": "Sé el primero: saluda, planea algo o comparte algo de picar.",
     "greeting": "¡Hola, {name}!",
-    "whatsNew": "Novedades"
+    "whatsNew": "Novedades",
+    "waitingForApproval": "Esperan tu aprobación"
   },
   "errors": {
     "invalidInviteCode": "Ese código de invitación no corresponde a ninguna burbuja.",

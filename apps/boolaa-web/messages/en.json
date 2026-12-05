@@ -377,7 +377,8 @@
     "emptyTitle": "Nothing new yet",
     "emptyHint": "Be the first: say hi, plan something or share a snack.",
     "greeting": "Hi, {name}!",
-    "whatsNew": "What's new"
+    "whatsNew": "What's new",
+    "waitingForApproval": "Waiting for your approval"
   },
   "errors": {
     "invalidInviteCode": "That invite code doesn't match any bubble.",

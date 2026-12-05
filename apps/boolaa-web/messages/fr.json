@@ -377,7 +377,8 @@
     "emptyTitle": "Rien de neuf",
     "emptyHint": "Lance-toi : dis bonjour, organise quelque chose ou partage un snack.",
     "greeting": "Salut {name} !",
-    "whatsNew": "Quoi de neuf ?"
+    "whatsNew": "Quoi de neuf ?",
+    "waitingForApproval": "En attente de ton approbation"
   },
   "errors": {
     "invalidInviteCode": "Ce code d'invitation ne correspond à aucune bulle.",

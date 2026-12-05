@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Camera, Check, ChevronRight, Clock, Copy, Crown, ImagePlus, Link2, LogOut, RefreshCw, Settings2, Share2, Shield, ShieldOff, Trash2, UserMinus, X } from "lucide-react";
+import { Camera, Check, ChevronRight, Copy, Crown, ImagePlus, Link2, LogOut, RefreshCw, Settings2, Share2, Shield, ShieldOff, Trash2, UserMinus } from "lucide-react";
 import { SafetyMenu } from "@/components/safety";
+import { JoinRequestCard, approvalsNeeded, countedVotes } from "@/components/join-request-card";
 import { useBoolaa, useBubble } from "@/components/boolaa-provider";
 import { Avatar, BubblePhoto, CameraInput, ErrorText, Modal, PageLoader, SectionTitle, EmptyNote } from "@/components/ui";
 import { cx, removeImage, uploadImage } from "@/lib/utils";
@@ -14,7 +15,6 @@ import { liveChannel } from "@/lib/realtime";
 import { AUTHOR, type JoinRequest, type Member } from "@/lib/types";
 import { useTranslations } from "next-intl";
 import { useErrorText } from "@/i18n/errors";
-import { useFormat } from "@/i18n/format";
 import { inviteUrl } from "@/lib/invite";
 import { canManage, canRemove, roleOf } from "@/lib/roles";
 import { BubbleMute, NotificationSettings } from "@/components/notification-settings";
@@ -33,7 +33,6 @@ export default function SettingsPage() {
   const tn = useTranslations("notifications");
   const ta = useTranslations("appearance");
   const errorText = useErrorText();
-  const fmt = useFormat();
   // The last view of members and requests shows at once (also offline); the load refreshes it.
   const cacheKey = `members.${bubble.id}`;
   const [members, setMembers] = useState<Member[] | null>(() => readCache<MembersCache>(cacheKey)?.members ?? null);
@@ -124,9 +123,8 @@ export default function SettingsPage() {
   const isOwner = myRole === "owner";
   const manager = canManage(myRole);
   const full = memberCount >= bubble.max_size;
-  const needed = Math.floor(memberCount / 2) + 1; // strict majority, as in try_admit_join_request
-  // Only votes from current members count (votes of people who left are discarded).
-  const votes = (r: JoinRequest) => r.approver_ids.filter((id) => memberIds.has(id)).length;
+  const needed = approvalsNeeded(memberCount);
+  const votes = (r: JoinRequest) => countedVotes(r, memberIds);
 
   async function copyCode() {
     await navigator.clipboard?.writeText(bubble.invite_code).catch(() => undefined);
@@ -299,44 +297,9 @@ export default function SettingsPage() {
         <EmptyNote hue="indigo">{t("noRequests")}</EmptyNote>
       ) : (
         <ul className="space-y-3">
-          {requests.map((r) => {
-            const approved = r.approver_ids.includes(userId);
-            const count = votes(r);
-            const waiting = full && count >= needed;
-            return (
-              <li key={r.id} className="card flex flex-wrap items-center gap-3 p-4" data-testid="join-request">
-                <Avatar name={r.user?.name} id={r.user_id} src={r.user?.avatar} size={44} decorative />
-                <div className="min-w-0 flex-1">
-                  <p className="font-semibold">{r.user?.name ?? tc("someone")}</p>
-                  <p className="text-sm text-muted">
-                    <span data-testid="approvals-progress">
-                      {t("approvalsProgress", { count, needed })}
-                    </span>{" "}
-                    · {fmt.relative(r.created_at)}
-                  </p>
-                  {waiting && (
-                    <p className="hue-sunny mt-1.5 inline-flex items-center gap-1 rounded-full bg-hue-wash px-2.5 py-0.5 font-display text-sm font-bold text-hue-ink" data-testid="waiting-spot">
-                      <Clock size={14} /> {t("waitingForSpot")}
-                    </p>
-                  )}
-                </div>
-                <div className="flex w-full justify-end gap-2 sm:w-auto">
-                  {approved ? (
-                    <span className="chip hue-mint bg-hue-wash text-hue-ink">
-                      <Check size={15} /> {t("youApproved")}
-                    </span>
-                  ) : (
-                    <button type="button" onClick={() => approve(r)} className="btn-primary hue-mint px-4 py-2 text-sm" data-testid="approve">
-                      <Check size={16} /> {t("approve")}
-                    </button>
-                  )}
-                  <button type="button" onClick={() => reject(r)} className="btn-danger px-4 py-2 text-sm">
-                    <X size={16} /> {t("reject")}
-                  </button>
-                </div>
-              </li>
-            );
-          })}
+          {requests.map((r) => (
+            <JoinRequestCard key={r.id} request={r} userId={userId} memberIds={memberIds} maxSize={bubble.max_size} onApprove={() => approve(r)} onReject={() => reject(r)} />
+          ))}
         </ul>
       )}
 

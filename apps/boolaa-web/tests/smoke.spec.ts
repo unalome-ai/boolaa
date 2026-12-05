@@ -38,7 +38,9 @@ test("alice: chat, realtime, bubble switch, events, marketplace, links", async (
 
   // Flatmates with seeded content.
   await selectBubble(page, "Flatmates");
-  await expect(page.getByTestId("feed-card").filter({ hasText: "Guilty. Buying more today." })).toBeVisible();
+  // Chat is a single card on Home: the newest message (with the unread count), never one card per message.
+  const chatCards = page.getByTestId("feed-card").filter({ has: page.getByTestId("feed-sticker").filter({ hasText: /^Chat$/ }) });
+  await expect(chatCards).toHaveCount(1);
 
   // Chat: seeded history, send a message.
   await page.getByTestId("chat-fab").click();

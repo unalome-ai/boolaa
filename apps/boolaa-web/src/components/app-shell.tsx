@@ -58,7 +58,7 @@ function navKeyFor(pathname: string): NavKey | null {
  * assistive tech: the control carries the count as its description (useUnreadDescription), so its
  * accessible name stays the bubble / section name.
  */
-function UnreadBadge({ count, className }: { count: number | undefined; className?: string }) {
+export function UnreadBadge({ count, className }: { count: number | undefined; className?: string }) {
   const text = badgeText(count);
   if (!text) return null;
   return (

@@ -1,15 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CalendarDays, Link2, MessagesSquare, Tag, UtensilsCrossed } from "lucide-react";
 import { FeatureBadge } from "@/components/orb";
 import { hueClass, hueFor, type Hue } from "@/lib/hue";
 import { useBoolaa, useBubble } from "@/components/boolaa-provider";
-import { Avatar, EmptyState, Img, PageLoader, StatusBadge } from "@/components/ui";
+import { Avatar, EmptyState, ErrorText, Img, PageLoader, SectionTitle, StatusBadge } from "@/components/ui";
 import { STICKER_TILT } from "@/lib/brand";
 import { useWelcomeCheer } from "@/components/cheer";
-import { AUTHOR, type Author, type Row } from "@/lib/types";
+import { AUTHOR, type Author, type JoinRequest, type Row } from "@/lib/types";
+import { JoinRequestCard } from "@/components/join-request-card";
+import { UnreadBadge } from "@/components/app-shell";
+import { useChatUnread } from "@/components/chat-unread";
+import { liveChannel } from "@/lib/realtime";
+import { useConnectivity } from "@/lib/connectivity";
+import { useErrorText } from "@/i18n/errors";
 import { foodVisible } from "@/lib/food-expiry";
 import { useTranslations } from "next-intl";
 import { useFormat } from "@/i18n/format";
@@ -24,6 +30,8 @@ type FeedItem = {
   icon: ReactNode;
   author: Author | null;
   body: ReactNode;
+  /** Chat: the bubble's unread messages. */
+  badge?: number;
 };
 
 const LIMIT = 5;
@@ -38,10 +46,17 @@ type FeedData = {
     creator: Author | null;
   })[];
   links: (Pick<Row<"shared_links">, "id" | "url" | "title" | "tags" | "created_at"> & { user: Author | null })[];
+  // Optional so a cache written before they existed still loads.
+  requests?: JoinRequest[];
+  memberIds?: string[];
 };
 
 export default function HomePage() {
-  const { supabase, profile } = useBoolaa();
+  const { supabase, profile, userId } = useBoolaa();
+  const { counts } = useChatUnread();
+  const { generation } = useConnectivity();
+  const errorText = useErrorText();
+  const [error, setError] = useState<string | null>(null);
   const bubble = useBubble();
   const t = useTranslations();
   const fmt = useFormat();
@@ -52,14 +67,15 @@ export default function HomePage() {
 
   const load = useCallback(async () => {
     const now = new Date().toISOString();
-    const [chat, food, market, events, links] = await Promise.all([
+    const [chat, food, market, events, links, requests, members] = await Promise.all([
+      // Chat is one card: the newest message, with the unread count on it.
       supabase
         .from("chat_messages")
         .select(`id, content, image_path, created_at, sender:users!sender_id(${AUTHOR})`)
         .eq("bubble_id", bubble.id)
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
-        .limit(LIMIT),
+        .limit(1),
       supabase
         .from("food_posts")
         .select(`id, image, description, created_at, expires_at, availability, user:users!user_id(${AUTHOR})`)
@@ -88,13 +104,75 @@ export default function HomePage() {
         .eq("bubble_id", bubble.id)
         .order("created_at", { ascending: false })
         .limit(LIMIT),
+      // Join requests waiting for my vote, and the members whose votes count.
+      supabase.from("join_requests").select(`*, user:users!user_id(${AUTHOR})`).eq("bubble_id", bubble.id).order("created_at", { ascending: true }),
+      supabase.from("bubble_members").select("user_id").eq("bubble_id", bubble.id).eq("approved", true),
     ]);
     // All or nothing: a half-loaded feed would look like missing content.
-    if (chat.error || food.error || market.error || events.error || links.error) return false;
-    setData({ chat: chat.data ?? [], food: food.data ?? [], market: market.data ?? [], events: events.data ?? [], links: links.data ?? [] });
+    if (chat.error || food.error || market.error || events.error || links.error || requests.error || members.error) return false;
+    setData({
+      chat: chat.data ?? [],
+      food: food.data ?? [],
+      market: market.data ?? [],
+      events: events.data ?? [],
+      links: links.data ?? [],
+      requests: requests.data ?? [],
+      memberIds: (members.data ?? []).map((m) => m.user_id),
+    });
     return true;
   }, [supabase, bubble.id, setData]);
   const sync = useResilientLoad(load);
+
+  // Requests and votes arrive live (and members joining or leaving change the progress).
+  const requestKey = (data?.requests ?? []).map((r) => r.id).join(",");
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const reload = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void load(), 150);
+    };
+    const inBubble = `bubble_id=eq.${bubble.id}`;
+    const known = new Set(requestKey.split(","));
+    const unsubscribe = liveChannel(supabase, `home:${bubble.id}`, (ch) =>
+      ch
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "join_requests", filter: inBubble }, reload)
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "join_requests", filter: inBubble }, reload)
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "join_requests" }, (p) => {
+          if (known.has((p.old as { id?: string }).id ?? "")) reload();
+        })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "bubble_members", filter: inBubble }, reload)
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "bubble_members" }, (p) => {
+          if ((p.old as { bubble_id?: string }).bubble_id === bubble.id) reload();
+        }),
+      // Live again (also after a reconnect): catch up on changes made meanwhile.
+      (ready) => ready && reload(),
+    );
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [load, supabase, bubble.id, requestKey, generation]);
+
+  // A new message (the unread count moves) refreshes the chat card.
+  const unread = counts[bubble.id]?.unread ?? 0;
+  const lastUnread = useRef(unread);
+  useEffect(() => {
+    if (unread > lastUnread.current) void load();
+    lastUnread.current = unread;
+  }, [unread, load]);
+
+  const memberIds = new Set(data?.memberIds ?? []);
+  // Requests I already voted on drop out (Settings lists them all).
+  const awaiting = (data?.requests ?? []).filter((r) => !r.approver_ids.includes(userId));
+
+  async function vote(r: JoinRequest, approve: boolean) {
+    setError(null);
+    const { error } = approve
+      ? await supabase.rpc("approve_join_request", { p_request_id: r.id })
+      : await supabase.rpc("reject_join_request", { p_request_id: r.id });
+    if (error) setError(errorText(error));
+    void load();
+  }
 
   const feed: FeedItem[] | null = data && [
     ...data.chat.map((m) => ({
@@ -104,6 +182,7 @@ export default function HomePage() {
       kind: "chat" as const,
       icon: <MessagesSquare size={22} strokeWidth={2.4} />,
       author: m.sender,
+      badge: unread,
       body: <p className="line-clamp-3 font-display text-[17px] font-bold wrap-anywhere">{m.content || (m.image_path ? `📷 ${t("chat.photo")}` : "")}</p>,
     })),
     ...data.food.filter((f) => foodVisible(f, fmt.now.getTime())).map((f) => ({
@@ -199,6 +278,27 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
+      {awaiting.length > 0 && (
+        <section className="mb-7" data-testid="home-requests">
+          <SectionTitle hue="mint" count={awaiting.length}>
+            {t("home.waitingForApproval")}
+          </SectionTitle>
+          <ErrorText>{error}</ErrorText>
+          <ul className="space-y-3">
+            {awaiting.map((r) => (
+              <JoinRequestCard
+                key={r.id}
+                request={r}
+                userId={userId}
+                memberIds={memberIds}
+                maxSize={bubble.max_size}
+                onApprove={() => void vote(r, true)}
+                onReject={() => void vote(r, false)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
       <h2 className="mb-3 text-[20px] font-extrabold">{t("home.whatsNew")}</h2>
       <StaleNotice show={sync.failed} onRetry={sync.retry} />
       {feed === null ? (
@@ -221,7 +321,13 @@ export default function HomePage() {
                     <span className="sticker" data-testid="feed-sticker" style={{ "--tilt": `${STICKER_TILT[item.kind]}deg` } as CSSProperties}>
                       {t(`home.${item.kind}`)}
                     </span>
-                    <span className="ml-auto shrink-0 text-xs text-muted">{fmt.relative(item.at)}</span>
+                    {item.badge ? (
+                      <>
+                        <UnreadBadge count={item.badge} className="ml-auto" />
+                        <span className="sr-only">{t("chat.unread", { count: item.badge })}</span>
+                      </>
+                    ) : null}
+                    <span className={`${item.badge ? "" : "ml-auto "}shrink-0 text-xs text-muted`}>{fmt.relative(item.at)}</span>
                   </div>
                   {item.body}
                   {item.author && (

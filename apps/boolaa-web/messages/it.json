@@ -377,7 +377,8 @@
     "emptyTitle": "Niente di nuovo",
     "emptyHint": "Inizia tu: saluta, organizza qualcosa o condividi uno spuntino.",
     "greeting": "Ciao, {name}!",
-    "whatsNew": "Novità"
+    "whatsNew": "Novità",
+    "waitingForApproval": "In attesa della tua approvazione"
   },
   "errors": {
     "invalidInviteCode": "Questo codice di invito non corrisponde a nessuna bolla.",
