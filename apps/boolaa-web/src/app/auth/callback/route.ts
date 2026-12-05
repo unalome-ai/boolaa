@@ -16,8 +16,10 @@ export async function GET(request: NextRequest) {
   const next = safeNext(request.cookies.get(AUTH_NEXT_COOKIE)?.value);
   const failTo = next.startsWith("/forgot-password") ? "/forgot-password?error=link" : "/login?error=oauth";
 
+  // Relative Location: behind DigitalOcean's proxy `url.origin` is the container's own address
+  // (https://localhost:8080), so an absolute redirect sent Google/Apple sign-ins to localhost.
   const to = (path: string) => {
-    const res = NextResponse.redirect(new URL(path, url.origin));
+    const res = new NextResponse(null, { status: 307, headers: { Location: path } });
     res.cookies.delete(AUTH_NEXT_COOKIE);
     return res;
   };

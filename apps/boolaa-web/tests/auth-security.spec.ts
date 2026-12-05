@@ -322,6 +322,12 @@ test("/auth/callback without a valid code goes back to sign-in with a message", 
   await expect(page).toHaveURL(/\/suspended$/);
 });
 
+test("/auth/callback redirects with a relative Location (behind a proxy the request origin is internal)", async ({ request }) => {
+  const res = await request.get("/auth/callback", { maxRedirects: 0, headers: { "x-forwarded-host": "boolaa.ro" } });
+  expect(res.status()).toBe(307);
+  expect(res.headers()["location"]).toBe("/login?error=oauth");
+});
+
 test("16+ screen: an account without age confirmation must confirm before anything else", async ({ browser }) => {
   const who = user("Ageless");
   const admin = adminClient(KEY!);
