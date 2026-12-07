@@ -503,6 +503,14 @@ class BoolaaApi(val client: SupabaseClient) {
         client.from("blocks").delete { filter { eq("blocker_id", me); eq("blocked_id", userId) } }
     }
 
+    /**
+     * Settings → Send feedback ([Feedback.payload]). Insert only, no `select()`: supabase-kt then sends
+     * `Prefer: return=minimal`, which `feedback` needs (no select policy). Raises 'too many feedback' (54000).
+     */
+    suspend fun sendFeedback(payload: JsonObject) {
+        client.from("feedback").insert(payload)
+    }
+
     /** Server resolves author and bubble. Raises 'cannot report yourself' / 'report target not found'. */
     suspend fun report(type: ReportTargetType, targetId: String, reason: ReportReason, details: String?): String =
         json.parseToJsonElement(

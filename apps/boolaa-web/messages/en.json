@@ -441,7 +441,8 @@
     "requestDecided": "This request has already been decided.",
     "nothingPicked": "Pick someone first.",
     "invalidExpiry": "Pick a time in the next 14 days.",
-    "tooManyMentions": "You can mention up to 10 people in one message."
+    "tooManyMentions": "You can mention up to 10 people in one message.",
+    "tooManyFeedback": "You've sent a lot of feedback in the last hour. Try again later."
   },
   "safety": {
     "moreActions": "More actions",
@@ -757,5 +758,18 @@
     "handOverBodyMarket": "{name} gets “{title}”. Everyone else who asked will hear that someone else got it.",
     "handOverBodyFood": "{name} gets your food. The post disappears from the Food Circle, and everyone else who asked will hear that someone else got it.",
     "clearPickConfirm": "This clears your pick ({name}). Their request stays on the list."
+  },
+  "feedback": {
+    "row": "Send feedback",
+    "rowHint": "Report a problem or suggest an improvement",
+    "title": "Send feedback",
+    "problem": "Report a problem",
+    "idea": "Suggest an improvement",
+    "placeholderProblem": "What happened? What did you expect?",
+    "placeholderIdea": "What would make Boolaa better for you?",
+    "note": "Sent with your account, the current bubble, the app version and your device model.",
+    "send": "Send",
+    "sending": "Sending…",
+    "thanks": "Thanks! We read every message."
   }
 }

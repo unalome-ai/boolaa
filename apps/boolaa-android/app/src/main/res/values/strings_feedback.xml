@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Send feedback (docs/boolaa-spec.md "Send feedback"): the Settings row, the sheet and its notices. -->
+<resources>
+    <string name="feedback_row">Send feedback</string>
+    <string name="feedback_row_hint">Report a problem or suggest an improvement</string>
+    <string name="feedback_title">Send feedback</string>
+    <string name="feedback_kind_problem">Report a problem</string>
+    <string name="feedback_kind_idea">Suggest an improvement</string>
+    <string name="feedback_placeholder_problem">What happened? What did you expect?</string>
+    <string name="feedback_placeholder_idea">What would make Boolaa better for you?</string>
+    <string name="feedback_note">Sent with your account, the current bubble, the app version and your device model.</string>
+    <string name="feedback_send">Send</string>
+    <string name="feedback_thanks">Thanks! We read every message.</string>
+    <string name="feedback_too_many">You\'ve sent a lot of feedback in the last hour. Try again later.</string>
+</resources>

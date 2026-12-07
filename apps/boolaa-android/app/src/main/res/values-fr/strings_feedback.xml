@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Send feedback (docs/boolaa-spec.md "Send feedback"): the Settings row, the sheet and its notices. -->
+<resources>
+    <string name="feedback_row">Envoyer un avis</string>
+    <string name="feedback_row_hint">Signale un problème ou propose une amélioration</string>
+    <string name="feedback_title">Envoyer un avis</string>
+    <string name="feedback_kind_problem">Signaler un problème</string>
+    <string name="feedback_kind_idea">Proposer une amélioration</string>
+    <string name="feedback_placeholder_problem">Que s\'est-il passé ? À quoi t\'attendais-tu ?</string>
+    <string name="feedback_placeholder_idea">Qu\'est-ce qui rendrait Boolaa meilleur pour toi ?</string>
+    <string name="feedback_note">Envoyé avec ton compte, la bulle actuelle, la version de l\'app et le modèle de ton appareil.</string>
+    <string name="feedback_send">Envoyer</string>
+    <string name="feedback_thanks">Merci ! On lit chaque message.</string>
+    <string name="feedback_too_many">Tu as envoyé beaucoup d\'avis dans la dernière heure. Réessaie plus tard.</string>
+</resources>

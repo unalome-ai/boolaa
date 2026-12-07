@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Send feedback (docs/boolaa-spec.md "Send feedback"): the Settings row, the sheet and its notices. -->
+<resources>
+    <string name="feedback_row">Trimite feedback</string>
+    <string name="feedback_row_hint">Raportează o problemă sau sugerează o îmbunătățire</string>
+    <string name="feedback_title">Trimite feedback</string>
+    <string name="feedback_kind_problem">Raportează o problemă</string>
+    <string name="feedback_kind_idea">Sugerează o îmbunătățire</string>
+    <string name="feedback_placeholder_problem">Ce s-a întâmplat? Ce te așteptai să se întâmple?</string>
+    <string name="feedback_placeholder_idea">Ce ar face Boolaa mai bun pentru tine?</string>
+    <string name="feedback_note">Se trimite împreună cu contul tău, bula curentă, versiunea aplicației și modelul dispozitivului.</string>
+    <string name="feedback_send">Trimite</string>
+    <string name="feedback_thanks">Mulțumim! Citim fiecare mesaj.</string>
+    <string name="feedback_too_many">Ai trimis mult feedback în ultima oră. Încearcă mai târziu.</string>
+</resources>

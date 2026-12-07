@@ -83,6 +83,8 @@ enum class UserFacingError(@param:StringRes val message: Int) {
     INVALID_EXPIRY(R.string.error_invalid_expiry),
     // Chat mentions (20261124200000_chat_mentions.sql).
     TOO_MANY_MENTIONS(R.string.error_too_many_mentions),
+    // Send feedback (20261207100000_feedback.sql): more than 10 in an hour.
+    TOO_MANY_FEEDBACK(R.string.feedback_too_many),
     GENERIC(R.string.error_generic);
 
     companion object {
@@ -154,6 +156,7 @@ enum class UserFacingError(@param:StringRes val message: Int) {
                 // Requests and food expiry: checked first; none contains an older mapped text (or the reverse).
                 // Mentions: "invalid mentions" is a client bug (generic).
                 "too many mentions" to TOO_MANY_MENTIONS,
+                "too many feedback" to TOO_MANY_FEEDBACK,
                 "invalid mentions" to GENERIC,
                 "item request gone" to REQUEST_GONE,
                 "item not found" to ITEM_GONE,

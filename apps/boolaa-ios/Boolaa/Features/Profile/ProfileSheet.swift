@@ -12,6 +12,10 @@ struct ProfileSheet: View {
     @State private var legalPage: LegalPage?
     @State private var showDeleteAccount = false
     @State private var showExportData = false
+    @State private var showFeedback = false
+    /// Set by the feedback sheet on success; the thanks notice shows once the sheet has closed.
+    @State private var feedbackSent = false
+    @State private var notice: String?
 
     enum ProfileDestination: Hashable { case blocked, security, notifications }
 
@@ -19,6 +23,15 @@ struct ProfileSheet: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(spacing: 20) {
+                    if let notice {
+                        Text(verbatim: notice)
+                            .font(.rounded(.subheadline, weight: .bold)).foregroundStyle(Hue.mint.text)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 14).padding(.vertical, 10)
+                            .background(Hue.mint.wash, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .transition(.opacity)
+                            .accessibilityIdentifier("profile-notice")
+                    }
                     avatarPicker
                     .accessibilityIdentifier("avatar-picker")
                     .padding(.top, 12)
@@ -69,6 +82,14 @@ struct ProfileSheet: View {
                         }
                         .buttonStyle(.squish)
                         .accessibilityIdentifier("terms-row")
+                        Button { showFeedback = true } label: {
+                            ProfileRow(title: LocalizedStringResource("Send feedback", comment: "Profile row and sheet title"),
+                                       subtitle: LocalizedStringResource("Report a problem or suggest an improvement",
+                                                                         comment: "Subtitle of the Send feedback row"),
+                                       icon: "bubble.left.and.exclamationmark.bubble.right.fill", trailing: "chevron.right", hue: .pink)
+                        }
+                        .buttonStyle(.squish)
+                        .accessibilityIdentifier("settings-feedback")
                     }
 
                     Button("Sign out") {
@@ -112,6 +133,13 @@ struct ProfileSheet: View {
             .sheet(isPresented: $showExportData) {
                 ExportDataSheet().boolaaSheet()
             }
+            .sheet(isPresented: $showFeedback, onDismiss: {
+                guard feedbackSent else { return }
+                feedbackSent = false
+                show(String(localized: "Thanks! We read every message.", comment: "Notice after sending feedback"))
+            }) {
+                FeedbackSheet(onSent: { feedbackSent = true }).boolaaSheet()
+            }
             .sheet(isPresented: $showDeleteAccount) {
                 DeleteAccountSheet(onDeleted: { showDeleteAccount = false; dismiss() }).calmSurface().boolaaSheet()
             }
@@ -123,10 +151,20 @@ struct ProfileSheet: View {
                 case "notifications": path = [.notifications]
                 case "deleteAccount": showDeleteAccount = true
                 case "exportData": showExportData = true
+                case "feedback": showFeedback = true
                 default: break
                 }
             }
             .errorAlert($error)
+        }
+    }
+
+    private func show(_ text: String) {
+        withAnimation(Motion.gentle) { notice = text }
+        A11y.announce(text)
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            if notice == text { withAnimation(Motion.gentle) { notice = nil } }
         }
     }
 
@@ -171,6 +209,7 @@ struct ProfileSheet: View {
 /// A tappable row styled like the other profile fields.
 struct ProfileRow: View {
     var title: LocalizedStringResource
+    var subtitle: LocalizedStringResource? = nil
     var icon: String
     var trailing: String
     var hue: Hue = .grape
@@ -178,7 +217,14 @@ struct ProfileRow: View {
     var body: some View {
         HStack(spacing: 12) {
             FeatureBadge(icon: icon, hue: hue, size: 34)
-            Text(title).foregroundStyle(.primary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).foregroundStyle(.primary)
+                if let subtitle {
+                    Text(subtitle).font(.footnote).foregroundStyle(Theme.inkSecondary)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .padding(.vertical, subtitle == nil ? 0 : 8)
             Spacer()
             Image(systemName: trailing).font(.subheadline.weight(.bold)).foregroundStyle(Theme.inkSecondary)
         }

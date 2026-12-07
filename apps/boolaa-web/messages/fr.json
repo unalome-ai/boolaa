@@ -441,7 +441,8 @@
     "requestDecided": "Cette demande a déjà été traitée.",
     "nothingPicked": "Choisis d'abord quelqu'un.",
     "invalidExpiry": "Choisis un moment dans les 14 prochains jours.",
-    "tooManyMentions": "Tu peux mentionner jusqu'à 10 personnes par message."
+    "tooManyMentions": "Tu peux mentionner jusqu'à 10 personnes par message.",
+    "tooManyFeedback": "Tu as envoyé beaucoup d'avis dans la dernière heure. Réessaie plus tard."
   },
   "safety": {
     "moreActions": "Plus d'actions",
@@ -757,5 +758,18 @@
     "handOverBodyMarket": "« {title} » va à {name}. Les autres personnes qui l'ont demandé seront prévenues.",
     "handOverBodyFood": "Ton plat va à {name}. La publication disparaît du Cercle gourmand et les autres personnes qui l'ont demandé seront prévenues.",
     "clearPickConfirm": "Cela annule ton choix ({name}). Sa demande reste dans la liste."
+  },
+  "feedback": {
+    "row": "Envoyer un avis",
+    "rowHint": "Signale un problème ou propose une amélioration",
+    "title": "Envoyer un avis",
+    "problem": "Signaler un problème",
+    "idea": "Proposer une amélioration",
+    "placeholderProblem": "Que s'est-il passé ? À quoi t'attendais-tu ?",
+    "placeholderIdea": "Qu'est-ce qui rendrait Boolaa meilleur pour toi ?",
+    "note": "Envoyé avec ton compte, la bulle actuelle, la version de l'app et le modèle de ton appareil.",
+    "send": "Envoyer",
+    "sending": "Envoi…",
+    "thanks": "Merci ! On lit chaque message."
   }
 }

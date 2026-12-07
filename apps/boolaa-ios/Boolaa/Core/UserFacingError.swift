@@ -14,7 +14,7 @@ enum UserFacingError: Equatable, Sendable, CaseIterable {
         .oauthFailed, .accountSuspended, .userBanned, .invalidEmail, .imageTooLarge, .imageUnsupported,
         .tooManyInviteAttempts, .ownerOnlyRotate, .ownerOnlyAction, .chatMessageGone, .exportRateLimited,
         .itemGone, .itemNotAvailable, .alreadyRequested, .cannotRequestOwn, .requestNoteTooLong, .requestGone,
-        .requestDecided, .nothingPicked, .invalidExpiry, .tooManyMentions,
+        .requestDecided, .nothingPicked, .invalidExpiry, .tooManyMentions, .tooManyFeedback,
     ]
 
     case invalidInviteCode
@@ -82,6 +82,8 @@ enum UserFacingError: Equatable, Sendable, CaseIterable {
     case invalidExpiry
     // Chat mentions (20261124200000_chat_mentions.sql): more than 10 spans. "invalid mentions" stays generic.
     case tooManyMentions
+    // Send feedback (20261207100000_feedback.sql): more than 10 in an hour (54000).
+    case tooManyFeedback
 
     /// Classifies any error thrown by the SDK or by URLSession.
     static func classify(_ error: any Error) -> UserFacingError {
@@ -140,6 +142,7 @@ enum UserFacingError: Equatable, Sendable, CaseIterable {
             ("nothing picked", .nothingPicked),
             ("invalid expiry", .invalidExpiry),
             ("too many mentions", .tooManyMentions),
+            ("too many feedback", .tooManyFeedback),
             ("invalid invite code", .invalidInviteCode),
             ("too many attempts", .tooManyInviteAttempts),
             ("only the owner can change the invite code", .ownerOnlyRotate),
@@ -275,6 +278,7 @@ enum UserFacingError: Equatable, Sendable, CaseIterable {
         case .nothingPicked: "Pick someone first."
         case .invalidExpiry: "Pick a time in the next 14 days."
         case .tooManyMentions: "You can mention up to 10 people in one message."
+        case .tooManyFeedback: "You've sent a lot of feedback in the last hour. Try again later."
         }
     }
 }

@@ -368,6 +368,24 @@ export type Database = {
         }
         Relationships: []
       }
+      device_check_exempt_users: {
+        Row: {
+          created_at: string
+          reason: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          reason: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       email_challenges: {
         Row: {
           attempts: number
@@ -454,6 +472,53 @@ export type Database = {
             columns: ["creator_id"]
             isOneToOne: false
             referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feedback: {
+        Row: {
+          app_version: string | null
+          bubble_id: string | null
+          created_at: string
+          device: string | null
+          id: string
+          kind: string
+          locale: string | null
+          message: string
+          platform: string
+          user_id: string | null
+        }
+        Insert: {
+          app_version?: string | null
+          bubble_id?: string | null
+          created_at?: string
+          device?: string | null
+          id?: string
+          kind: string
+          locale?: string | null
+          message: string
+          platform: string
+          user_id?: string | null
+        }
+        Update: {
+          app_version?: string | null
+          bubble_id?: string | null
+          created_at?: string
+          device?: string | null
+          id?: string
+          kind?: string
+          locale?: string | null
+          message?: string
+          platform?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feedback_bubble_id_fkey"
+            columns: ["bubble_id"]
+            isOneToOne: false
+            referencedRelation: "bubbles"
             referencedColumns: ["id"]
           },
         ]

@@ -360,6 +360,13 @@ struct BoolaaAPI: Sendable {
         try await client.from("shared_links").delete().eq("id", value: id).execute()
     }
 
+    // MARK: Feedback
+
+    /// Write-only table (no select policy), so `return=minimal` and no `.select()`.
+    func sendFeedback(_ feedback: NewFeedback) async throws {
+        try await client.from("feedback").insert(feedback, returning: .minimal).execute()
+    }
+
     // MARK: Storage
 
     /// Every bucket is private (20261123210000_private_photos.sql): photos are shown through signed URLs

@@ -15407,6 +15407,267 @@
           }
         }
       }
+    },
+    "Send feedback" : {
+      "comment" : "Profile row and sheet title",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trimite feedback"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer un avis"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar comentarios"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia feedback"
+          }
+        }
+      }
+    },
+    "Report a problem or suggest an improvement" : {
+      "comment" : "Subtitle of the Send feedback row",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raportează o problemă sau sugerează o îmbunătățire"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signale un problème ou propose une amélioration"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informa de un problema o sugiere una mejora"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnala un problema o suggerisci un miglioramento"
+          }
+        }
+      }
+    },
+    "Report a problem" : {
+      "comment" : "Send feedback: segmented option",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raportează o problemă"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaler un problème"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informar de un problema"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segnala un problema"
+          }
+        }
+      }
+    },
+    "Suggest an improvement" : {
+      "comment" : "Send feedback: segmented option",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerează o îmbunătățire"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Proposer une amélioration"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sugerir una mejora"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggerisci un miglioramento"
+          }
+        }
+      }
+    },
+    "What happened? What did you expect?" : {
+      "comment" : "Send feedback: placeholder for a problem",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce s-a întâmplat? Ce te așteptai să se întâmple?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Que s'est-il passé ? À quoi t'attendais-tu ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué ha pasado? ¿Qué esperabas?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cos'è successo? Cosa ti aspettavi?"
+          }
+        }
+      }
+    },
+    "What would make Boolaa better for you?" : {
+      "comment" : "Send feedback: placeholder for an idea",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce ar face Boolaa mai bun pentru tine?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qu'est-ce qui rendrait Boolaa meilleur pour toi ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Qué haría Boolaa mejor para ti?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa renderebbe Boolaa migliore per te?"
+          }
+        }
+      }
+    },
+    "Sent with your account, the current bubble, the app version and your device model." : {
+      "comment" : "Send feedback: note under the message",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se trimite împreună cu contul tău, bula curentă, versiunea aplicației și modelul dispozitivului."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyé avec ton compte, la bulle actuelle, la version de l'app et le modèle de ton appareil."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se envía con tu cuenta, la burbuja actual, la versión de la app y el modelo de tu dispositivo."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inviato con il tuo account, la bolla attuale, la versione dell'app e il modello del tuo dispositivo."
+          }
+        }
+      }
+    },
+    "Thanks! We read every message." : {
+      "comment" : "Notice after sending feedback",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mulțumim! Citim fiecare mesaj."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci ! On lit chaque message."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Gracias! Leemos todos los mensajes."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grazie! Leggiamo ogni messaggio."
+          }
+        }
+      }
+    },
+    "You've sent a lot of feedback in the last hour. Try again later." : {
+      "comment" : "Error: more than 10 feedback messages in an hour",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ai trimis mult feedback în ultima oră. Încearcă mai târziu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as envoyé beaucoup d'avis dans la dernière heure. Réessaie plus tard."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Has enviado muchos comentarios en la última hora. Inténtalo más tarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai inviato molti feedback nell'ultima ora. Riprova più tardi."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

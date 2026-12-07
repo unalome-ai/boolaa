@@ -428,6 +428,30 @@ Five home-screen widgets for the bubble selected in the app: **Chat** (the newes
   - Every client shows a **suspended screen** instead of the app: title, "You can use Boolaa again from <date>" (suspended), the reason (report-reason labels), an appeal link to privacy@boolaa.ro, and sign out. On `user_banned` at sign-in, show it without date or reason. Texts: `suspended.*` in the web's `messages/*.json`.
   - Their posts stay visible to their bubbles; a ban also removes them from every bubble.
 
+### Send feedback (migration `20261207100000_feedback.sql`)
+- **Backend**: `insert into feedback (kind, message, platform, app_version, locale, device, bubble_id)` with `Prefer: return=minimal` (clients can insert but read nothing back). `user_id` defaults to `auth.uid()`.
+  - `kind`: `problem` | `idea`. `message`: 1–4000 characters after trimming. `platform`: `web` | `ios` | `android`. `app_version` ≤ 40 (web: `"web"`; apps: `"1.5 (6)"`), `locale` ≤ 16 (the UI language), `device` ≤ 120 (iOS: model identifier + OS version, Android: manufacturer, model + Android version, web: the user agent cut to 120). `bubble_id`: the current bubble, or null; it must be one of the user's bubbles.
+  - Errors: `too many feedback` (54000, more than 10 in an hour), check violations (23514). The team reads rows in Supabase Studio.
+- **UI** (all three clients): a **Send feedback** row in Settings (web: Settings → More; iOS: the Profile sheet, last row before Sign out; Android: Settings list, after Notifications) with the subtitle "Report a problem or suggest an improvement". It opens a sheet/modal:
+  - title "Send feedback"; a two-option segmented control **Report a problem** (default) / **Suggest an improvement**; a multi-line text field (placeholder depends on the kind, max 4000 with a counter near the limit); a small note saying what is sent; **Send** (disabled while empty or sending).
+  - On success: close and show "Thanks! We read every message." (toast/notice, also announced to screen readers). On `too many feedback`: the rate-limit text; other errors: the client's generic error.
+  - Test ids: `settings-feedback` (row), `feedback-sheet`, `feedback-kind-problem`, `feedback-kind-idea`, `feedback-message`, `feedback-send`.
+- **Strings**:
+
+| key | en | ro | fr | es | it |
+|---|---|---|---|---|---|
+| row | Send feedback | Trimite feedback | Envoyer un avis | Enviar comentarios | Invia feedback |
+| rowHint | Report a problem or suggest an improvement | Raportează o problemă sau sugerează o îmbunătățire | Signale un problème ou propose une amélioration | Informa de un problema o sugiere una mejora | Segnala un problema o suggerisci un miglioramento |
+| title | Send feedback | Trimite feedback | Envoyer un avis | Enviar comentarios | Invia feedback |
+| problem | Report a problem | Raportează o problemă | Signaler un problème | Informar de un problema | Segnala un problema |
+| idea | Suggest an improvement | Sugerează o îmbunătățire | Proposer une amélioration | Sugerir una mejora | Suggerisci un miglioramento |
+| placeholderProblem | What happened? What did you expect? | Ce s-a întâmplat? Ce te așteptai să se întâmple? | Que s'est-il passé ? À quoi t'attendais-tu ? (narrow nbsp before ?) | ¿Qué ha pasado? ¿Qué esperabas? | Cos'è successo? Cosa ti aspettavi? |
+| placeholderIdea | What would make Boolaa better for you? | Ce ar face Boolaa mai bun pentru tine? | Qu'est-ce qui rendrait Boolaa meilleur pour toi ? (narrow nbsp) | ¿Qué haría Boolaa mejor para ti? | Cosa renderebbe Boolaa migliore per te? |
+| note | Sent with your account, the current bubble, the app version and your device model. | Se trimite împreună cu contul tău, bula curentă, versiunea aplicației și modelul dispozitivului. | Envoyé avec ton compte, la bulle actuelle, la version de l'app et le modèle de ton appareil. | Se envía con tu cuenta, la burbuja actual, la versión de la app y el modelo de tu dispositivo. | Inviato con il tuo account, la bolla attuale, la versione dell'app e il modello del tuo dispositivo. |
+| send | Send | Trimite | Envoyer | Enviar | Invia |
+| thanks | Thanks! We read every message. | Mulțumim! Citim fiecare mesaj. | Merci ! On lit chaque message. (narrow nbsp) | ¡Gracias! Leemos todos los mensajes. | Grazie! Leggiamo ogni messaggio. |
+| tooMany | You've sent a lot of feedback in the last hour. Try again later. | Ai trimis mult feedback în ultima oră. Încearcă mai târziu. | Tu as envoyé beaucoup d'avis dans la dernière heure. Réessaie plus tard. | Has enviado muchos comentarios en la última hora. Inténtalo más tarde. | Hai inviato molti feedback nell'ultima ora. Riprova più tardi. |
+
 ### Accessibility (target WCAG 2.2 AA)
 
 Applied on web, iOS and Android; labels in all 5 languages (`docs/i18n-glossary.md`, "Accessibility labels").

@@ -16,6 +16,7 @@ import { AUTHOR, type JoinRequest, type Member } from "@/lib/types";
 import { useTranslations } from "next-intl";
 import { useErrorText } from "@/i18n/errors";
 import { InviteTicket } from "@/components/invite-ticket";
+import { FeedbackRow } from "@/components/feedback";
 import { canManage, canRemove, roleOf } from "@/lib/roles";
 import { BubbleMute, NotificationSettings } from "@/components/notification-settings";
 import { ThemePicker } from "@/components/theme-picker";
@@ -319,6 +320,15 @@ export default function SettingsPage() {
         <span className="flex-1 font-medium">{t("sharedLinks")}</span>
         <ChevronRight size={18} className="text-muted" />
       </Link>
+      <div className="mt-3">
+        <FeedbackRow
+          onSent={(text) => {
+            setNotice(text);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            setTimeout(() => setNotice(null), 4000);
+          }}
+        />
+      </div>
       <button type="button" onClick={() => setLeaving(true)} className="btn-danger mt-4 w-full" data-testid="leave-bubble">
         <LogOut size={18} /> {t("leave")}
       </button>

@@ -250,6 +250,8 @@ struct SegmentedPill<Value: Hashable>: View {
     struct Option: Identifiable {
         var value: Value
         var label: LocalizedStringResource
+        /// Accessibility identifier of this option's button (UI tests), when it needs one.
+        var identifier: String? = nil
         var id: Value { value }
     }
 
@@ -293,6 +295,7 @@ struct SegmentedPill<Value: Hashable>: View {
                 .disabled(disabled.contains(option.value))
                 .opacity(disabled.contains(option.value) ? 0.45 : 1)
                 .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier(option.identifier ?? "")
             }
         }
         .padding(4)

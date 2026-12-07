@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.EditCalendar
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Forum
@@ -117,6 +118,7 @@ object BoolaaIcons {
     val Taken = Icons.Rounded.TaskAlt
     val RemoveMember = Icons.Rounded.PersonRemove
     val ManageMember = Icons.Rounded.ManageAccounts
+    val Feedback = Icons.Rounded.Feedback
 
     /** Owner crown (Material Symbols "crown" is not in the icons artifact, so it is drawn here). */
     val Crown: ImageVector by lazy {

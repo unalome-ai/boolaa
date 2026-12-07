@@ -441,7 +441,8 @@
     "requestDecided": "Cererea asta a fost deja decisă.",
     "nothingPicked": "Alege mai întâi pe cineva.",
     "invalidExpiry": "Alege o oră din următoarele 14 zile.",
-    "tooManyMentions": "Poți menționa cel mult 10 persoane într-un mesaj."
+    "tooManyMentions": "Poți menționa cel mult 10 persoane într-un mesaj.",
+    "tooManyFeedback": "Ai trimis mult feedback în ultima oră. Încearcă mai târziu."
   },
   "safety": {
     "moreActions": "Mai multe acțiuni",
@@ -757,5 +758,18 @@
     "handOverBodyMarket": "„{title}” ajunge la {name}. Ceilalți care l-au cerut vor afla că a ajuns la altcineva.",
     "handOverBodyFood": "Mâncarea ajunge la {name}. Postarea dispare din Cercul culinar, iar ceilalți care au cerut-o vor afla că a ajuns la altcineva.",
     "clearPickConfirm": "Asta anulează alegerea ta ({name}). Cererea rămâne pe listă."
+  },
+  "feedback": {
+    "row": "Trimite feedback",
+    "rowHint": "Raportează o problemă sau sugerează o îmbunătățire",
+    "title": "Trimite feedback",
+    "problem": "Raportează o problemă",
+    "idea": "Sugerează o îmbunătățire",
+    "placeholderProblem": "Ce s-a întâmplat? Ce te așteptai să se întâmple?",
+    "placeholderIdea": "Ce ar face Boolaa mai bun pentru tine?",
+    "note": "Se trimite împreună cu contul tău, bula curentă, versiunea aplicației și modelul dispozitivului.",
+    "send": "Trimite",
+    "sending": "Se trimite…",
+    "thanks": "Mulțumim! Citim fiecare mesaj."
   }
 }

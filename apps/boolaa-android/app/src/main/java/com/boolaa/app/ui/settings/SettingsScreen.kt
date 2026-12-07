@@ -305,6 +305,7 @@ fun SettingsScreen(navigator: ShellNavigator) {
     var reporting by remember { mutableStateOf<ReportTarget?>(null) }
     var blocking by remember { mutableStateOf<BubbleMember?>(null) }
     var transferring by remember { mutableStateOf<BubbleMember?>(null) }
+    var sendingFeedback by rememberSaveable { mutableStateOf(false) }
     // My role from the live members list (realtime), the cached membership until it loads.
     val myRole = MemberPermissions.roleOf(me, members, fallback = state.currentRole)
     val canManage = MemberPermissions.canManage(myRole)
@@ -335,6 +336,10 @@ fun SettingsScreen(navigator: ShellNavigator) {
             item(key = "notifications") {
                 SettingsRow(Icons.Rounded.Notifications, Hue.coral, stringResource(R.string.notifications_title), BoolaaIcons.Disclosure,
                     navigator::openNotifications, Modifier.popIn(2).testTag("settings-notifications"))
+            }
+            item(key = "feedback") {
+                SettingsRow(BoolaaIcons.Feedback, Hue.mint, stringResource(R.string.feedback_row), BoolaaIcons.Disclosure, { sendingFeedback = true },
+                    Modifier.popIn(2).testTag("settings-feedback"), subtitle = stringResource(R.string.feedback_row_hint))
             }
             item(key = "mute-${bubble.id}") { MuteCard(bubble.id, Modifier.popIn(2)) }
             item(key = "members-header") { SectionHeader(stringResource(R.string.members), members.size, Modifier.popIn(3)) }
@@ -414,6 +419,7 @@ fun SettingsScreen(navigator: ShellNavigator) {
         }
     }
     reporting?.let { ReportSheet(it, onDismiss = { reporting = null }) }
+    if (sendingFeedback) FeedbackSheet(bubbleId = bubble.id, onDismiss = { sendingFeedback = false })
     blocking?.let { m ->
         ConfirmDialog(
             title = stringResource(R.string.block_user_title, displayName(m.user)),
@@ -476,14 +482,24 @@ private fun MemberRoleMenu(member: BubbleMember, onMakeAdmin: () -> Unit, onRemo
 
 /** Settings / profile row: 56 high, radius 20, a 34 badge in a hue, a label and a trailing symbol. */
 @Composable
-fun SettingsRow(icon: ImageVector, hue: Hue, label: String, trailing: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier, value: String? = null) {
+fun SettingsRow(
+    icon: ImageVector, hue: Hue, label: String, trailing: ImageVector?, onClick: () -> Unit, modifier: Modifier = Modifier,
+    value: String? = null, subtitle: String? = null,
+) {
     val c = BoolaaTheme.colors
     Row(
         modifier.boolaaCard(0.dp, 20.dp).clickableRipple(role = Role.Button, onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FeatureBadge(icon, hue, size = 34.dp)
-        Text(label, style = Type.body.copy(fontWeight = FontWeight.Medium), color = c.textPrimary, modifier = Modifier.padding(start = 12.dp).weight(1f))
+        if (subtitle == null) {
+            Text(label, style = Type.body.copy(fontWeight = FontWeight.Medium), color = c.textPrimary, modifier = Modifier.padding(start = 12.dp).weight(1f))
+        } else {
+            Column(Modifier.padding(start = 12.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(label, style = Type.body.copy(fontWeight = FontWeight.Medium), color = c.textPrimary)
+                Text(subtitle, style = Type.subheadline, color = c.textSecondary)
+            }
+        }
         if (value != null) Text(value, style = Type.body, color = c.textSecondary, modifier = Modifier.padding(end = 6.dp))
         if (trailing != null) Icon(trailing, contentDescription = null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
     }
