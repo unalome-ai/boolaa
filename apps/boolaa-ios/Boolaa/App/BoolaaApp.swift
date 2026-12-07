@@ -31,6 +31,8 @@ struct BoolaaApp: App {
                 .environment(Connectivity.shared)
                 .tint(Theme.brandText)
                 .task {
+                    // App Store update check (launch); also on every return to the front below.
+                    UpdateCenter.shared.sceneBecameActive()
                     session.start()
                     await DebugHooks.applyAutoLogin(session: session)
                 }
@@ -46,7 +48,10 @@ struct BoolaaApp: App {
                         Connectivity.shared.appDidEnterBackground()
                         WidgetSync.shared.appDidEnterBackground()
                     }
-                    if phase == .active { Connectivity.shared.appBecameActive() }
+                    if phase == .active {
+                        Connectivity.shared.appBecameActive()
+                        UpdateCenter.shared.sceneBecameActive()
+                    }
                 }
                 // Back online (or foreground): re-run the device check if the app started from its cached view,
                 // reload the bubbles list and send the chat messages written offline.

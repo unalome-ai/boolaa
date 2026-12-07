@@ -452,6 +452,13 @@ Five home-screen widgets for the bubble selected in the app: **Chat** (the newes
 | thanks | Thanks! We read every message. | Mulțumim! Citim fiecare mesaj. | Merci ! On lit chaque message. (narrow nbsp) | ¡Gracias! Leemos todos los mensajes. | Grazie! Leggiamo ogni messaggio. |
 | tooMany | You've sent a lot of feedback in the last hour. Try again later. | Ai trimis mult feedback în ultima oră. Încearcă mai târziu. | Tu as envoyé beaucoup d'avis dans la dernière heure. Réessaie plus tard. | Has enviado muchos comentarios en la última hora. Inténtalo más tarde. | Hai inviato molti feedback nell'ultima ora. Riprova più tardi. |
 
+### App updates (iOS and Android; no schema change)
+- **Optional**: when a newer version is out, the app shows "New version available" once per version, with **Update/Download** and **Later** ("Later" hides it until the next version).
+- **Required**: below the minimum version the app can't be used until it is updated (Android: a dialog that can't be dismissed; iOS: a full-screen "Update required" cover). Network or parse failures never block.
+- **Android** (sideloaded, `core/AppUpdate.kt`, `ui/components/UpdatePrompt.kt`): reads `https://boolaa.ro/android/latest.json` on every launch (release builds). Newer = `versionCode`; minimum = `minSupported` (a versionCode). The button opens the APK link.
+- **iOS** (App Store): newer = the version the App Store serves (`https://itunes.apple.com/lookup?bundleId=ro.boolaa.app&country=<region>`, falling back to `ro`), so the prompt appears only once Apple has released it. Minimum = `minSupported` (a version string) in `https://boolaa.ro/ios/update.json`. Checked on launch and when the app becomes active, at most hourly (release builds; DEBUG `-UITestUpdate optional|required`). The button opens the App Store page (app 6838449182).
+- **Forcing an update**: Android: set `minSupported` in `apps/boolaa-web/public/android/latest.json` to the new `versionCode` when publishing it. iOS: once the new version is live in the App Store, set `minSupported` in `apps/boolaa-web/public/ios/update.json` to its version string. Both deploy with the web; both files are public and cached for 5 minutes. Raise the minimum only when old versions really break (a backend change), never before the new version is downloadable.
+
 ### Accessibility (target WCAG 2.2 AA)
 
 Applied on web, iOS and Android; labels in all 5 languages (`docs/i18n-glossary.md`, "Accessibility labels").

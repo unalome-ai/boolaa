@@ -15668,6 +15668,178 @@
           }
         }
       }
+    },
+    "Later" : {
+      "comment" : "App update alert: hides this version's offer",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai târziu"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más tarde"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più tardi"
+          }
+        }
+      }
+    },
+    "New version available" : {
+      "comment" : "App update alert title",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiune nouă disponibilă"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle version disponible"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nueva versión disponible"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuova versione disponibile"
+          }
+        }
+      }
+    },
+    "Boolaa %@ is out. Update it from the App Store: your account and data stay." : {
+      "comment" : "App update alert; the argument is the new version number, e.g. 1.2",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boolaa %@ e gata. Actualizeaz-o din App Store: contul și datele tale rămân."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boolaa %@ est sortie. Mets-la à jour depuis l’App Store : ton compte et tes données restent."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya está aquí Boolaa %@. Actualízala desde la App Store: tu cuenta y tus datos se mantienen."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È uscito Boolaa %@. Aggiornalo dall’App Store: il tuo account e i tuoi dati restano."
+          }
+        }
+      }
+    },
+    "Update required" : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizare necesară"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour requise"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualización necesaria"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiornamento necessario"
+          }
+        }
+      }
+    },
+    "This version of Boolaa no longer works. Update the app from the App Store to keep using it." : {
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiunea asta de Boolaa nu mai funcționează. Actualizează aplicația din App Store ca s-o folosești în continuare."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette version de Boolaa ne fonctionne plus. Mets à jour l’app depuis l’App Store pour continuer à l’utiliser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta versión de Boolaa ya no funciona. Actualiza la app desde la App Store para seguir usándola."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa versione di Boolaa non funziona più. Aggiorna l’app dall’App Store per continuare a usarla."
+          }
+        }
+      }
+    },
+    "Update" : {
+      "comment" : "Opens the App Store page to update the app",
+      "localizations" : {
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizează"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actualizar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiorna"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

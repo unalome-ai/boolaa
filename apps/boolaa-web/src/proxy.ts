@@ -11,5 +11,5 @@ export const config = {
   // push service worker /sw.js (the browser fetches it for updates, signed in or not; a redirect
   // to /login would break the registration), and the Android update manifest /android/latest.json
   // (polled by the app without a session; must answer 200 JSON, never a redirect).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw\\.js$|android/latest\\.json$|\\.well-known/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw\\.js$|android/latest\\.json$|ios/update\\.json$|\\.well-known/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

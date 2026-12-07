@@ -13,7 +13,7 @@ const PUBLIC_PATHS = ["/login", "/register"];
  * skipped by the matcher in src/proxy.ts. `/.well-known` is also skipped by the matcher; both are
  * listed here in case that changes.
  */
-const OPEN_PATHS = ["/privacy", "/terms", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/icon", "/apple-icon", "/manifest.webmanifest", "/auth", "/forgot-password", "/join", "/android", "/.well-known"];
+const OPEN_PATHS = ["/privacy", "/terms", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/icon", "/apple-icon", "/manifest.webmanifest", "/auth", "/forgot-password", "/join", "/android", "/ios/update.json", "/.well-known"];
 /** Device / age gate (docs/auth-security.md §8): signed-in only, never bounced elsewhere. */
 const GATE_PATH = "/verify";
 /**

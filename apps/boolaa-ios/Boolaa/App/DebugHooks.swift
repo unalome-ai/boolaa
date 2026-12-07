@@ -27,6 +27,8 @@ import Foundation
 ///     -UITestCamera fixture|denied         the simulator has no camera: photo slots offer "Take photo" anyway;
 ///                                          `fixture` feeds a stand-in photo through the camera path,
 ///                                          `denied` shows the camera-denied message (CameraCapture)
+///     -UITestUpdate optional|required      fakes the App Store update check with version "9.9": the
+///                                          "New version available" alert or the "Update required" cover
 ///
 /// UserDefaults reads `-Key value` launch arguments automatically.
 enum DebugHooks {
@@ -84,6 +86,19 @@ enum DebugHooks {
         UserDefaults.standard.bool(forKey: "UITestSimulateOffline")
         #else
         false
+        #endif
+    }
+
+    /// `-UITestUpdate optional|required`: the update check's result, faked with version "9.9". nil in release builds.
+    static var fakeUpdate: UpdateKind? {
+        #if DEBUG
+        switch UserDefaults.standard.string(forKey: "UITestUpdate") {
+        case "optional": .optional(version: "9.9")
+        case "required": .required
+        default: nil
+        }
+        #else
+        nil
         #endif
     }
 

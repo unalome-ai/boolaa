@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
       { source: "/android/latest.json", headers: [{ key: "Cache-Control", value: "public, max-age=300" }] },
+      // iOS minimum version (public/ios/update.json, polled by the app): same short cache.
+      { source: "/ios/update.json", headers: [{ key: "Cache-Control", value: "public, max-age=300" }] },
     ];
   },
   // Cache Components is off: the locale is read from a cookie in the root layout (for <html lang>),

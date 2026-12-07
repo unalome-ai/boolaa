@@ -28,6 +28,16 @@ test("/android/latest.json: 200 JSON with the contract keys, short cache, no red
   expect(ANDROID_CERT_SHA256).toContain(body.certSha256);
 });
 
+test("/ios/update.json: 200 JSON with a minSupported version string, short cache, no session needed", async ({ request }) => {
+  const res = await request.get("/ios/update.json", { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toMatch(/^application\/json/);
+  expect(res.headers()["cache-control"]).toBe("public, max-age=300");
+  const body = (await res.json()) as Record<string, unknown>;
+  expect(Object.keys(body)).toEqual(["minSupported"]);
+  expect(body.minSupported).toMatch(/^\d+(\.\d+){0,2}$/);
+});
+
 test("signed out: /android shows the download, version, requirements and both fingerprints", async ({ page }) => {
   await page.goto("/android?lang=en");
   await expect(page).toHaveURL(/\/android\?lang=en$/);
