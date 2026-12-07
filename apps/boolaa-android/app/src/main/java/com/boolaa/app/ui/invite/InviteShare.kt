@@ -82,11 +82,12 @@ fun InviteShareCard(bubble: Bubble, inviterName: String?, modifier: Modifier = M
     var linkCopied by remember { mutableStateOf(false) }
     var showQr by rememberSaveable { mutableStateOf(false) }
     val link = InviteLink.url(bubble.inviteCode, inviterName)
-    val linkShareText = stringResource(R.string.invite_link_share_text, bubble.name, link)
+    val linkShareText = stringResource(R.string.invite_link_share_text, bubble.name, link, bubble.inviteCode)
     val shareLinkLabel = stringResource(R.string.share_invite_link)
     val copyLinkLabel = stringResource(R.string.copy_invite_link)
     LaunchedEffect(linkCopied) { if (linkCopied) { delay(Motion.COPIED_MS); linkCopied = false } }
-    val shareText = stringResource(R.string.invite_share_text, bubble.name, bubble.inviteCode)
+    // Both Share buttons send the same message: the link plus the code to type.
+    val shareText = linkShareText
     val shareTitle = stringResource(R.string.share_invite_code)
     val copyLabel = stringResource(R.string.copy_invite_code)
     val grape = Hue.grape

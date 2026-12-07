@@ -92,7 +92,6 @@
     <string name="home_empty_title">Nothing new yet</string>
     <string name="home_greeting">Hi, %1$s!</string>
     <string name="invite_code">Invite code</string>
-    <string name="invite_share_text">Join my bubble \"%1$s\" on Boolaa with invite code %2$s</string>
     <string name="join_a_bubble">Join a bubble</string>
     <string name="join_hint">Ask a member for the invite code. The members vote on your request.</string>
     <string name="join_request_sent">Request sent to %1$s. Its members will vote on it.</string>
@@ -313,7 +312,7 @@
     <string name="share_invite_link">Share link</string>
     <string name="invite_qr_code">QR code</string>
     <string name="invite_qr_hint">Let a friend scan this to ask to join %1$s.</string>
-    <string name="invite_link_share_text">Join my bubble “%1$s” on Boolaa: %2$s</string>
+    <string name="invite_link_share_text">Join my bubble “%1$s” on Boolaa: %2$s (invite code %3$s)</string>
     <string name="rotate_invite_code">New code</string>
     <string name="rotate_invite_title">Change the invite code?</string>
     <string name="rotate_invite_body">The old code, link and QR code stop working right away. Requests already sent stay.</string>

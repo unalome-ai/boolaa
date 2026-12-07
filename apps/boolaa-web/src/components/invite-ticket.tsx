@@ -28,6 +28,8 @@ export function InviteTicket({
   const [linkCopied, setLinkCopied] = useState(false);
   const [ownNotice, setOwnNotice] = useState<string | null>(null);
   const link = inviteUrl(bubble.invite_code, profile?.name);
+  // Both Share buttons send the same message: the link (opens the app or the web page) plus the code to type.
+  const shareText = t("shareLinkText", { bubble: bubble.name, url: link, code: bubble.invite_code });
 
   function notice(text: string) {
     if (onNotice) return onNotice(text);
@@ -66,7 +68,7 @@ export function InviteTicket({
       <button type="button" onClick={() => void copy(bubble.invite_code, setCopied)} className={`btn h-11 px-4 text-sm ${copied ? "hue-mint fill-hue" : "bg-brand/15 text-brand-ink"}`}>
         {copied ? <Check size={16} strokeWidth={3} className="anim-pop" /> : <Copy size={16} strokeWidth={2.6} />} {copied ? t("copied") : t("copy")}
       </button>
-      <button type="button" onClick={() => void share(t("shareText", { bubble: bubble.name, code: bubble.invite_code }))} className="btn-primary h-11 px-4 text-sm">
+      <button type="button" onClick={() => void share(shareText)} className="btn-primary h-11 px-4 text-sm" data-testid="share-invite">
         <Share2 size={16} strokeWidth={2.6} /> {t("share")}
       </button>
       {/* Invite link: https://boolaa.ro/join/CODE?from=Ana (opens the app when installed). */}
@@ -79,7 +81,7 @@ export function InviteTicket({
           <button type="button" onClick={() => void copy(link, setLinkCopied)} className={`btn h-10 px-3.5 text-sm ${linkCopied ? "hue-mint fill-hue" : "bg-brand/15 text-brand-ink"}`} data-testid="copy-invite-link">
             {linkCopied ? <Check size={16} strokeWidth={3} className="anim-pop" /> : <Link2 size={16} strokeWidth={2.6} />} {linkCopied ? t("copied") : t("copyLink")}
           </button>
-          <button type="button" onClick={() => void share(t("shareLinkText", { bubble: bubble.name, url: link }))} className="btn h-10 bg-brand/15 px-3.5 text-sm text-brand-ink" data-testid="share-invite-link">
+          <button type="button" onClick={() => void share(shareText)} className="btn h-10 bg-brand/15 px-3.5 text-sm text-brand-ink" data-testid="share-invite-link">
             <Share2 size={16} strokeWidth={2.6} /> {t("shareLink")}
           </button>
           {actions}

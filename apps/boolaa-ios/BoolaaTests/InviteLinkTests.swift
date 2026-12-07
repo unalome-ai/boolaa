@@ -212,8 +212,8 @@ struct InviteLinkStringTests {
         let path = try #require(Bundle.main.path(forResource: "ro", ofType: "lproj"))
         let ro = try #require(Bundle(path: path))
         #expect(String(localized: "Open bubble", bundle: ro) == "Deschide bula")
-        #expect(String(localized: "Join my bubble “\("Flat")” on Boolaa: \("https://boolaa.ro/join/X")", bundle: ro)
-                == "Intră în bula mea „Flat” pe Boolaa: https://boolaa.ro/join/X")
+        #expect(String(localized: "Join my bubble “\("Flat")” on Boolaa: \("https://boolaa.ro/join/X") (invite code \("X"))", bundle: ro)
+                == "Intră în bula mea „Flat” pe Boolaa: https://boolaa.ro/join/X (codul de invitație X)")
     }
 
     @Test(arguments: [

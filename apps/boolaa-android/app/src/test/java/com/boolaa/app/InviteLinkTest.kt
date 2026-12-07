@@ -134,14 +134,14 @@ class InviteLinkTest {
         }
     }
 
-    @Test fun share_text_has_name_and_link_in_every_language() {
+    @Test fun share_text_has_name_link_and_code_in_every_language() {
         for (dir in listOf("values", "values-ro", "values-fr", "values-es", "values-it")) {
             val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/$dir/strings.xml"))
             val list = doc.getElementsByTagName("string")
             val text = (0 until list.length).map { list.item(it) }.first { it.attributes.getNamedItem("name").nodeValue == "invite_link_share_text" }
-                .textContent.replace("\\\"", "\"")
-            val shared = String.format(text, "Flatmates", InviteLink.url("FLAT2026"))
-            assertTrue("$dir: $shared", "Flatmates" in shared && "https://boolaa.ro/join/FLAT2026" in shared)
+                .textContent.replace("\\\"", "\"").replace("\\'", "'")
+            val shared = String.format(text, "Flatmates", InviteLink.url("FLAT2026"), "FLAT2026")
+            assertTrue("$dir: $shared", "Flatmates" in shared && "https://boolaa.ro/join/FLAT2026 (" in shared && shared.endsWith(" FLAT2026)"))
         }
     }
 

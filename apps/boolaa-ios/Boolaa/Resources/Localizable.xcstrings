@@ -6363,64 +6363,37 @@
         }
       }
     },
-    "Join my bubble “%@” on Boolaa with the invite code %@" : {
-      "localizations" : {
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Únete a mi burbuja «%1$@» en Boolaa con el código de invitación %2$@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rejoins ma bulle « %1$@ » sur Boolaa avec le code d'invitation %2$@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unisciti alla mia bolla «%1$@» su Boolaa con il codice di invito %2$@"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Intră în bula mea „%1$@” pe Boolaa cu codul de invitație %2$@"
-          }
-        }
-      }
-    },
-    "Join my bubble “%@” on Boolaa: %@" : {
+    "Join my bubble “%@” on Boolaa: %@ (invite code %@)" : {
+      "comment" : "Share sheet text for the invite (both Share buttons); arguments are the bubble name, the invite link and the invite code",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Join my bubble “%1$@” on Boolaa: %2$@"
+            "value" : "Join my bubble “%1$@” on Boolaa: %2$@ (invite code %3$@)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Únete a mi burbuja «%1$@» en Boolaa: %2$@"
+            "value" : "Únete a mi burbuja «%1$@» en Boolaa: %2$@ (código de invitación %3$@)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rejoins ma bulle « %1$@ » sur Boolaa : %2$@"
+            "value" : "Rejoins ma bulle « %1$@ » sur Boolaa : %2$@ (code d'invitation %3$@)"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entra nella mia bolla «%1$@» su Boolaa: %2$@"
+            "value" : "Entra nella mia bolla «%1$@» su Boolaa: %2$@ (codice di invito %3$@)"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intră în bula mea „%1$@” pe Boolaa: %2$@"
+            "value" : "Intră în bula mea „%1$@” pe Boolaa: %2$@ (codul de invitație %3$@)"
           }
         }
       }

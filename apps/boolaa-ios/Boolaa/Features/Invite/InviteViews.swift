@@ -224,6 +224,11 @@ struct InviteCard: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var url: URL { InviteLink.url(for: bubble.inviteCode, from: from) }
+    /// What both Share buttons send: the link (opens the app or the web page) plus the code to type.
+    private var shareText: String {
+        String(localized: "Join my bubble “\(bubble.name)” on Boolaa: \(url.absoluteString) (invite code \(bubble.inviteCode))",
+               comment: "Share sheet text for the invite (both Share buttons); arguments are the bubble name, the invite link and the invite code")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -277,7 +282,7 @@ struct InviteCard: View {
             .buttonStyle(.squishIcon)
             .accessibilityLabel("Copy invite code")
             .accessibilityIdentifier("invite-copy-code")
-            ShareLink(item: String(localized: "Join my bubble “\(bubble.name)” on Boolaa with the invite code \(bubble.inviteCode)", comment: "Share sheet text; arguments are the bubble name and invite code")) {
+            ShareLink(item: shareText) {
                 CircleIcon(systemName: "square.and.arrow.up", size: 44, filled: true)
             }
             .buttonStyle(.squishIcon)
@@ -310,8 +315,7 @@ struct InviteCard: View {
                     .frame(maxWidth: .infinity)
             }
             .accessibilityIdentifier("invite-copy-link")
-            ShareLink(item: String(localized: "Join my bubble “\(bubble.name)” on Boolaa: \(url.absoluteString)",
-                                   comment: "Share sheet text for the invite link; arguments are the bubble name and the link")) {
+            ShareLink(item: shareText) {
                 Label("Share link", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity)
             }
             .accessibilityIdentifier("invite-share-link")

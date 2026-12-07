@@ -85,7 +85,6 @@
     <string name="home_empty_title">Nimic nou încă</string>
     <string name="home_greeting">Salut, %1$s!</string>
     <string name="invite_code">Cod de invitație</string>
-    <string name="invite_share_text">Intră în bula mea „%1$s” pe Boolaa cu codul de invitație %2$s</string>
     <string name="join_a_bubble">Alătură-te unei bule</string>
     <string name="join_hint">Cere codul de invitație unui membru. Membrii votează cererea ta.</string>
     <string name="join_request_sent">Cerere trimisă către %1$s. Membrii o vor vota.</string>
@@ -313,7 +312,7 @@
     <string name="share_invite_link">Trimite linkul</string>
     <string name="invite_qr_code">Cod QR</string>
     <string name="invite_qr_hint">Lasă un prieten să scaneze codul ca să ceară să intre în %1$s.</string>
-    <string name="invite_link_share_text">Intră în bula mea „%1$s” pe Boolaa: %2$s</string>
+    <string name="invite_link_share_text">Intră în bula mea „%1$s” pe Boolaa: %2$s (codul de invitație %3$s)</string>
     <string name="rotate_invite_code">Cod nou</string>
     <string name="rotate_invite_title">Schimbi codul de invitație?</string>
     <string name="rotate_invite_body">Vechiul cod de invitație, linkul și codul QR nu vor mai funcționa din acel moment. Cererile deja trimise rămân.</string>

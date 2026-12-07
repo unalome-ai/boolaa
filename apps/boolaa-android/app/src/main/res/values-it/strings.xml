@@ -85,7 +85,6 @@
     <string name="home_empty_title">Niente di nuovo</string>
     <string name="home_greeting">Ciao, %1$s!</string>
     <string name="invite_code">Codice di invito</string>
-    <string name="invite_share_text">Unisciti alla mia bolla «%1$s» su Boolaa con il codice di invito %2$s</string>
     <string name="join_a_bubble">Unisciti a una bolla</string>
     <string name="join_hint">Chiedi il codice di invito a un membro. I membri votano la tua richiesta.</string>
     <string name="join_request_sent">Richiesta inviata a %1$s. I membri la voteranno.</string>
@@ -313,7 +312,7 @@
     <string name="share_invite_link">Condividi link</string>
     <string name="invite_qr_code">Codice QR</string>
     <string name="invite_qr_hint">Fai scansionare questo codice a un amico per chiedere di entrare in %1$s.</string>
-    <string name="invite_link_share_text">Entra nella mia bolla «%1$s» su Boolaa: %2$s</string>
+    <string name="invite_link_share_text">Entra nella mia bolla «%1$s» su Boolaa: %2$s (codice di invito %3$s)</string>
     <string name="rotate_invite_code">Nuovo codice</string>
     <string name="rotate_invite_title">Cambiare il codice di invito?</string>
     <string name="rotate_invite_body">Il vecchio codice, il link e il codice QR smettono subito di funzionare. Le richieste già inviate restano.</string>

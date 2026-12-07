@@ -198,6 +198,12 @@ test.describe("/join/CODE", () => {
   test("creating a bubble opens the invite sheet once; Home keeps an Invite button, solid while alone", async ({ page }) => {
     test.setTimeout(120_000);
     await apiUser(maker);
+    // Record what the Share buttons hand to the system share sheet.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __shared: string[] };
+      w.__shared = [];
+      Object.defineProperty(navigator, "share", { configurable: true, value: async (d: ShareData) => void w.__shared.push(d.text ?? "") });
+    });
     await login(page, maker.email);
     await expect(page).toHaveURL(/\/onboarding/);
     await page.locator("#bubble-name").fill(`E2E alone ${RUN}`);
@@ -207,6 +213,15 @@ test.describe("/join/CODE", () => {
     await expect(sheet).toBeVisible();
     await expect(sheet.getByTestId("invite-link")).toHaveText(/\/join\/[A-Z0-9]+\?from=E2E$/);
     await expect(sheet.getByTestId("copy-invite-link")).toBeVisible();
+    // Both Share buttons send the link and the code (a tester got a code-only message without a link).
+    await sheet.getByTestId("share-invite").click();
+    await sheet.getByTestId("share-invite-link").click();
+    const code = (await sheet.getByTestId("invite-code").textContent())!.trim();
+    const shared = await page.evaluate(() => (window as unknown as { __shared: string[] }).__shared);
+    expect(shared).toHaveLength(2);
+    for (const text of shared) {
+      expect(text).toMatch(new RegExp(`https?://[^ ]+/join/${code}\\?from=E2E \\(invite code ${code}\\)$`));
+    }
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
     const home = page.getByTestId("home-hero");

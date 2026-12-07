@@ -85,7 +85,6 @@
     <string name="home_empty_title">Nada nuevo aún</string>
     <string name="home_greeting">¡Hola, %1$s!</string>
     <string name="invite_code">Código de invitación</string>
-    <string name="invite_share_text">Únete a mi burbuja «%1$s» en Boolaa con el código de invitación %2$s</string>
     <string name="join_a_bubble">Unirse a una burbuja</string>
     <string name="join_hint">Pide el código de invitación a un miembro. Los miembros votan tu solicitud.</string>
     <string name="join_request_sent">Solicitud enviada a %1$s. Sus miembros la votarán.</string>
@@ -313,7 +312,7 @@
     <string name="share_invite_link">Compartir enlace</string>
     <string name="invite_qr_code">Código QR</string>
     <string name="invite_qr_hint">Deja que un amigo escanee este código para pedir unirse a %1$s.</string>
-    <string name="invite_link_share_text">Únete a mi burbuja «%1$s» en Boolaa: %2$s</string>
+    <string name="invite_link_share_text">Únete a mi burbuja «%1$s» en Boolaa: %2$s (código de invitación %3$s)</string>
     <string name="rotate_invite_code">Código nuevo</string>
     <string name="rotate_invite_title">¿Cambiar el código de invitación?</string>
     <string name="rotate_invite_body">El código, el enlace y el código QR antiguos dejan de funcionar al momento. Las solicitudes ya enviadas se mantienen.</string>
