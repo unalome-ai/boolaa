@@ -115,7 +115,10 @@ export default function JoinPage({ code: rawCode, from: rawFrom }: { code: strin
   if (state.kind === "invalid")
     return (
       <AuthCard title={t("invalidTitle")} subtitle={t("invalidBody")}>
-        <div data-testid="join-invalid">
+        <div className="space-y-3" data-testid="join-invalid">
+          <Link href="/join" className="btn-primary min-h-[54px] w-full text-[17px]" data-testid="join-invalid-enter">
+            {t("enterCode")}
+          </Link>
           <Link href="/" className="btn-ghost w-full" data-testid="join-invalid-home">
             {t("goToBoolaa")}
           </Link>

@@ -601,7 +601,11 @@
     "getApp": "Get the app",
     "goToBoolaa": "Go to Boolaa",
     "signedOutBodyFrom": "{name} invited you to a bubble on Boolaa. Sign in or create an account to see it and ask to join.",
-    "invitedBy": "{name} invited you to join “{bubble}”."
+    "invitedBy": "{name} invited you to join “{bubble}”.",
+    "enterTitle": "Join a bubble",
+    "enterBody": "Type the invite code a member gave you.",
+    "enterInvalid": "Codes are 4 to 32 letters and digits.",
+    "enterCode": "Enter a code"
   },
   "notifications": {
     "title": "Notifications",

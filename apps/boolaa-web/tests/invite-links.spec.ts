@@ -47,16 +47,30 @@ test.describe("app link files", () => {
   });
 });
 
-test("link previews point at the invite itself (code and from), and a bare /join goes home", async ({ request }) => {
+test("link previews point at the invite itself (code and from)", async ({ request }) => {
   // Chat apps open og:url when the preview card is tapped.
   const html = await (await request.get("/join/flat-2026?from=Ana%20Maria")).text();
   const ogUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
   expect(ogUrl).toMatch(/\/join\/FLAT2026\?from=Ana(%20| )Maria$/);
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   expect(canonical).toMatch(/\/join\/FLAT2026$/);
-  const bare = await request.get("/join", { maxRedirects: 0 });
-  expect([307, 308]).toContain(bare.status());
-  expect(new URL(bare.headers()["location"], "http://x").pathname).toBe("/");
+});
+
+test("/join without a code: type it (any case, dashes ok), then the invite page; bad codes say why", async ({ page }) => {
+  await page.goto("/join?lang=en");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Join a bubble");
+  await expect(page.getByTestId("join-continue")).toBeDisabled();
+  await page.getByTestId("join-code").fill("ab");
+  await page.getByTestId("join-continue").click();
+  await expect(page.getByText("Codes are 4 to 32 letters and digits.")).toBeVisible();
+  await expect(page).toHaveURL(/\/join\?lang=en$/);
+  await page.getByTestId("join-code").fill("flat-2026");
+  await page.getByTestId("join-continue").click();
+  await expect(page).toHaveURL(/\/join\/FLAT2026$/);
+  await expect(page.getByTestId("join-signed-out")).toBeVisible();
+  await page.goto("/join/X?lang=en"); // not a code: the invalid page offers to type one
+  await page.getByTestId("join-invalid-enter").click();
+  await expect(page.getByTestId("join-enter")).toBeVisible();
 });
 
 test.describe("/join/CODE", () => {

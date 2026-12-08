@@ -601,7 +601,11 @@
     "getApp": "Descarcă aplicația",
     "goToBoolaa": "Mergi la Boolaa",
     "signedOutBodyFrom": "{name} te-a invitat într-o bulă pe Boolaa. Autentifică-te sau creează un cont ca s-o vezi și să ceri să intri.",
-    "invitedBy": "{name} te-a invitat în bula „{bubble}”."
+    "invitedBy": "{name} te-a invitat în bula „{bubble}”.",
+    "enterTitle": "Intră într-o bulă",
+    "enterBody": "Scrie codul de invitație primit de la un membru.",
+    "enterInvalid": "Codul are între 4 și 32 de litere și cifre.",
+    "enterCode": "Introdu un cod"
   },
   "notifications": {
     "title": "Notificări",

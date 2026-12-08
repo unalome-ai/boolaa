@@ -601,7 +601,11 @@
     "getApp": "Scarica l'app",
     "goToBoolaa": "Vai su Boolaa",
     "signedOutBodyFrom": "{name} ti ha invitato in una bolla su Boolaa. Accedi o crea un account per vederla e chiedere di entrare.",
-    "invitedBy": "{name} ti ha invitato a entrare in «{bubble}»."
+    "invitedBy": "{name} ti ha invitato a entrare in «{bubble}».",
+    "enterTitle": "Entra in una bolla",
+    "enterBody": "Scrivi il codice di invito che ti ha dato un membro.",
+    "enterInvalid": "I codici hanno da 4 a 32 lettere e cifre.",
+    "enterCode": "Inserisci un codice"
   },
   "notifications": {
     "title": "Notifiche",
