@@ -60,8 +60,8 @@ targets:
         CFBundleDisplayName: Boolaa
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, ro, fr, es, it]
-        CFBundleShortVersionString: "1.1"
-        CFBundleVersion: "8"
+        CFBundleShortVersionString: "1.1.1"
+        CFBundleVersion: "9"
         # HTTPS only (exempt): skips the export-compliance question on every TestFlight build.
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
@@ -118,8 +118,8 @@ targets:
         CFBundleDisplayName: Boolaa
         CFBundleDevelopmentRegion: en
         CFBundleLocalizations: [en, ro, fr, es, it]
-        CFBundleShortVersionString: "1.1"
-        CFBundleVersion: "8"
+        CFBundleShortVersionString: "1.1.1"
+        CFBundleVersion: "9"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
