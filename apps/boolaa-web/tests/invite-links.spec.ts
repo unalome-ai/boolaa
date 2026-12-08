@@ -47,6 +47,18 @@ test.describe("app link files", () => {
   });
 });
 
+test("link previews point at the invite itself (code and from), and a bare /join goes home", async ({ request }) => {
+  // Chat apps open og:url when the preview card is tapped.
+  const html = await (await request.get("/join/flat-2026?from=Ana%20Maria")).text();
+  const ogUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
+  expect(ogUrl).toMatch(/\/join\/FLAT2026\?from=Ana(%20| )Maria$/);
+  const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  expect(canonical).toMatch(/\/join\/FLAT2026$/);
+  const bare = await request.get("/join", { maxRedirects: 0 });
+  expect([307, 308]).toContain(bare.status());
+  expect(new URL(bare.headers()["location"], "http://x").pathname).toBe("/");
+});
+
 test.describe("/join/CODE", () => {
   test.skip(!KEY, "SUPABASE_SERVICE_ROLE_KEY not available for cleanup");
 
