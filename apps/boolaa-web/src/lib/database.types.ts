@@ -271,6 +271,7 @@ export type Database = {
           deleted_at: string | null
           id: string
           image_path: string | null
+          kind: string
           mentions: Json
           sender_id: string
         }
@@ -281,6 +282,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           image_path?: string | null
+          kind?: string
           mentions?: Json
           sender_id: string
         }
@@ -291,6 +293,7 @@ export type Database = {
           deleted_at?: string | null
           id?: string
           image_path?: string | null
+          kind?: string
           mentions?: Json
           sender_id?: string
         }
@@ -986,6 +989,146 @@ export type Database = {
           },
         ]
       }
+      poll_options: {
+        Row: {
+          id: string
+          poll_id: string
+          position: number
+          text: string
+        }
+        Insert: {
+          id?: string
+          poll_id: string
+          position: number
+          text: string
+        }
+        Update: {
+          id?: string
+          poll_id?: string
+          position?: number
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_options_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      poll_votes: {
+        Row: {
+          bubble_id: string
+          created_at: string
+          id: string
+          option_id: string
+          poll_id: string
+          user_id: string
+        }
+        Insert: {
+          bubble_id: string
+          created_at?: string
+          id?: string
+          option_id: string
+          poll_id: string
+          user_id: string
+        }
+        Update: {
+          bubble_id?: string
+          created_at?: string
+          id?: string
+          option_id?: string
+          poll_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_votes_bubble_id_fkey"
+            columns: ["bubble_id"]
+            isOneToOne: false
+            referencedRelation: "bubbles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_votes_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "poll_options"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_votes_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      polls: {
+        Row: {
+          bubble_id: string
+          closed_at: string | null
+          created_at: string
+          creator_id: string
+          id: string
+          message_id: string
+          multiple: boolean
+          question: string
+        }
+        Insert: {
+          bubble_id: string
+          closed_at?: string | null
+          created_at?: string
+          creator_id: string
+          id?: string
+          message_id: string
+          multiple?: boolean
+          question: string
+        }
+        Update: {
+          bubble_id?: string
+          closed_at?: string | null
+          created_at?: string
+          creator_id?: string
+          id?: string
+          message_id?: string
+          multiple?: boolean
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "polls_bubble_id_fkey"
+            columns: ["bubble_id"]
+            isOneToOne: false
+            referencedRelation: "bubbles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "polls_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "polls_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_debug_log: {
         Row: {
           body: string | null
@@ -1491,6 +1634,7 @@ export type Database = {
           deleted_at: string | null
           id: string
           image_path: string | null
+          kind: string
           mentions: Json
           sender_id: string
         }[]
@@ -1510,6 +1654,7 @@ export type Database = {
           deleted_at: string | null
           id: string
           image_path: string | null
+          kind: string
           mentions: Json
           sender_id: string
         }[]
@@ -1537,6 +1682,7 @@ export type Database = {
       }
       claim_push_batch: { Args: { p_limit?: number }; Returns: Json }
       claim_report_alert: { Args: { p_report_id: string }; Returns: Json }
+      close_poll: { Args: { p_poll_id: string }; Returns: string }
       complete_email_challenge: {
         Args: { p_challenge_id: string; p_label: string; p_session_id: string }
         Returns: Json
@@ -1565,6 +1711,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      create_poll: {
+        Args: {
+          p_bubble_id: string
+          p_multiple?: boolean
+          p_options: string[]
+          p_question: string
+        }
+        Returns: Json
+      }
       current_session_id: { Args: never; Returns: string }
       data_export_available_at: { Args: never; Returns: string }
       delete_chat_message: { Args: { p_message_id: string }; Returns: Json }
@@ -1573,6 +1728,7 @@ export type Database = {
       enqueue_event_reminders: { Args: never; Returns: number }
       event_has_ended: { Args: { p_datetime: string }; Returns: boolean }
       export_my_data: { Args: never; Returns: Json }
+      export_my_data_before_polls: { Args: never; Returns: Json }
       export_my_data_core: { Args: never; Returns: Json }
       food_image_orphans: {
         Args: { p_grace?: string; p_limit?: number }
@@ -1961,6 +2117,10 @@ export type Database = {
       }
       unregister_push_token: { Args: { p_token: string }; Returns: boolean }
       verified_amr_methods: { Args: never; Returns: string[] }
+      vote_poll: {
+        Args: { p_option_ids: string[]; p_poll_id: string }
+        Returns: Json
+      }
       withdraw_item_request: {
         Args: { p_request_id: string }
         Returns: boolean

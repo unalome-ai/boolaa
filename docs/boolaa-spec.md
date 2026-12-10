@@ -193,6 +193,55 @@ Typing `@` in the chat composer picks a member of the bubble; the message shows 
 - **Old clients**: they don't send `mentions` (stored `[]`) and show the text as written, so mixed versions in one bubble just see "@Ana Pop" as text.
 - **Tests**: `supabase/tests/chat_mentions.test.ts` (normalising, every refusal, cap, drops for self / non-members / pending / blocks both ways, candidates, outbox retry with `23505`, realtime INSERT payload, pages and jump, leaving, account deletion, soft delete, push rows / dedupe / prefs / mute / claim / dry-run dispatch, search by current name, export), `push_unit.test.ts` (texts in 5 languages, deep link), `rls_regression.sql` §13. Clients: the offset helper vectors above, token editing (backspace, delete inside, typing inside, paste, trim), filtering (diacritics, word starts, order), rendering per case (me / member / left / deleted / blocked), the a11y labels, and one end-to-end flow per platform.
 
+### Polls (migration `20261210100000_chat_polls.sql`)
+A member creates a poll in the bubble chat; everyone votes in the message itself and sees who picked what.
+
+- **Model**: a poll **is a chat message** with `chat_messages.kind = 'poll'` (`'text'` otherwise) and `content` = the question, so pages, live updates, unread counts, push ("Ana: Pizza or sushi?"), search, reports, reactions and deletion work as for any message. Clients that predate polls show the question as text. Tables: `polls` {id, message_id (unique), bubble_id, creator_id, question, multiple, closed_at, created_at}, `poll_options` {id, poll_id, position 0-9, text}, `poll_votes` {id, poll_id, option_id, bubble_id, user_id, created_at}, one row per (user, option). Clients read them; writes only through the RPCs.
+- **Create**: `rpc('create_poll', {p_bubble_id, p_question, p_options, p_multiple})` → `{message_id, poll_id}`. Question 1-200 characters, 2-10 options of 1-80 characters each, trimmed, empty ones dropped, no duplicates (case-insensitive). `p_multiple` = "Allow multiple answers" (off by default). The message arrives through the chat channel like any other.
+- **Vote**: `rpc('vote_poll', {p_poll_id, p_option_ids})` **replaces** the caller's choice and returns their votes `[{id, option_id}]` (apply them right away: drop your old rows for that poll, add these with your user id). Single choice: tapping an option votes for it (switching from the previous one); tapping your current option takes the vote back (`[]`). Multiple: each tap toggles that option, sending the full new set.
+- **Close**: `rpc('close_poll', {p_poll_id})` (creator only, from the poll's menu "Close poll", with a confirmation) → `closed_at`. A closed poll shows "Poll closed" and its results; it takes no votes. Polls can't be reopened or edited. Deleting the message deletes the poll (it becomes the usual "This message was deleted" placeholder).
+- **Errors** (errors.ts / UserFacingError): `invalid poll` → `invalidPoll` "A poll needs a question and at least two different options." `poll closed` → `pollClosed` "This poll is closed." `poll not found`, `invalid poll vote` and `only the poll creator can close it` → the generic error.
+- **Who sees what**: bubble members with a verified session. Polls (and options) are hidden when the creator is in a block relationship with the reader, like the message; a voter in a block relationship with the reader is left out of the names **and** the counts.
+- **Loading**: with each chat page (and `chat_messages_around`), for the messages with `kind = 'poll'`: `from('polls').select('id, message_id, creator_id, question, multiple, closed_at, options:poll_options(id, position, text)').in('message_id', ids)` and `from('poll_votes').select('id, poll_id, option_id, user_id').in('poll_id', pollIds)` (chunks of 100). A poll message that arrives live loads its poll the same way. Voters' names and avatars come from the members already loaded for the chat (unknown → "Someone").
+- **Live**: on the chat channel `chat:<bubble id>`: UPDATE on `polls` filtered `bubble_id=eq.<id>` (closing), INSERT on `poll_votes` filtered `bubble_id=eq.<id>`, DELETE on `poll_votes` unfiltered (only the random `id`: remove it if held). Merge by id; the echo of your own vote changes nothing. On reconnect / foreground, reload the polls of the loaded messages.
+- **Composer**: a "Poll" button next to the photo button (bar-chart icon, `chat-poll`) opens a sheet "New poll" (`poll-sheet`): **Question** (`poll-question`, placeholder "Ask something…"), **Options** (`poll-option-<n>`, placeholders "Option 1", "Option 2"…), two to start; a new empty field appears when the last one gets text, up to 10, each removable (×, `poll-option-remove-<n>`) while more than 2 remain; a switch **"Allow multiple answers"** (`poll-multiple`); **"Send poll"** (`poll-send`) enabled once the question and two different options are filled. The sheet keeps its text if sending fails.
+- **Message**: a card in the sender's bubble style, full width of the column (`chat-poll-card`, `data-poll-id`): a small "Poll" label with the bar-chart icon (plus " · Multiple answers" when `multiple`, " · Closed" when closed), the question in bold, then one row per option (`poll-option`, `data-selected`): a circle (single) or square (multiple) check mark, the text, the count on the right, and a bar behind the row filled to the option's share of the voters (`votes / distinct voters`, 0 when nobody voted), in the feature colour, stronger for your choices. Below: "**3 votes**" (distinct voters; plural rules; "No votes yet") and, for the creator while open, **"Close poll"** in the message's menu. Tapping the vote summary or an option's count opens **"Votes"** (`poll-votes-sheet`): each option with the avatars and names of who picked it (your own as "You"), options with no votes say "No votes". Results are always visible (also before you vote). While a vote is in flight the option shows it optimistically; a failure reverts it and shows the error.
+- **Elsewhere**: the Home chat card, notifications and search show the question with a 📊 in front (clients add it for `kind = 'poll'`). Replying/quoting doesn't exist. Reactions work on poll messages as on any message.
+- **Accessibility**: each option reads "Pizza, 2 votes, 40 percent" plus "Selected" when yours, as a toggle (checkbox for multiple, radio for single); the summary reads "3 votes, show who voted".
+
+**Strings** (namespace `polls` on web; the same English keys in iOS `Localizable.xcstrings` and Android `strings_polls.xml`):
+
+| key | en | ro | fr | es | it |
+|---|---|---|---|---|---|
+| button | Poll | Sondaj | Sondage | Encuesta | Sondaggio |
+| newTitle | New poll | Sondaj nou | Nouveau sondage | Nueva encuesta | Nuovo sondaggio |
+| question | Question | Întrebare | Question | Pregunta | Domanda |
+| questionPlaceholder | Ask something… | Întreabă ceva… | Pose une question… | Pregunta algo… | Chiedi qualcosa… |
+| options | Options | Variante | Options | Opciones | Opzioni |
+| optionPlaceholder | Option {n} | Varianta {n} | Option {n} | Opción {n} | Opzione {n} |
+| removeOption | Remove option {n} | Șterge varianta {n} | Supprimer l’option {n} | Quitar la opción {n} | Rimuovi l’opzione {n} |
+| multiple | Allow multiple answers | Permite mai multe răspunsuri | Autoriser plusieurs réponses | Permitir varias respuestas | Consenti più risposte |
+| send | Send poll | Trimite sondajul | Envoyer le sondage | Enviar encuesta | Invia sondaggio |
+| label | Poll | Sondaj | Sondage | Encuesta | Sondaggio |
+| labelMultiple | Multiple answers | Mai multe răspunsuri | Plusieurs réponses | Varias respuestas | Più risposte |
+| closed | Closed | Închis | Fermé | Cerrada | Chiuso |
+| pollClosed | Poll closed | Sondaj închis | Sondage fermé | Encuesta cerrada | Sondaggio chiuso |
+| votes | {count, plural, one {# vote} other {# votes}} | {count, plural, one {# vot} few {# voturi} other {# de voturi}} | {count, plural, one {# vote} other {# votes}} | {count, plural, one {# voto} other {# votos}} | {count, plural, one {# voto} other {# voti}} |
+| noVotes | No votes yet | Niciun vot încă | Aucun vote pour l’instant | Aún no hay votos | Ancora nessun voto |
+| close | Close poll | Închide sondajul | Fermer le sondage | Cerrar encuesta | Chiudi sondaggio |
+| closeConfirmTitle | Close this poll? | Închizi sondajul? | Fermer ce sondage ? | ¿Cerrar esta encuesta? | Chiudere questo sondaggio? |
+| closeConfirmBody | No one can vote after that. The results stay. | Nimeni nu mai poate vota după asta. Rezultatele rămân. | Plus personne ne pourra voter. Les résultats restent. | Nadie podrá votar después. Los resultados se quedan. | Nessuno potrà più votare. I risultati restano. |
+| votesTitle | Votes | Voturi | Votes | Votos | Voti |
+| noVotesOption | No votes | Niciun vot | Aucun vote | Sin votos | Nessun voto |
+| you | You | Tu | Toi | Tú | Tu |
+| optionA11y | {option}, {count, plural, one {# vote} other {# votes}}, {percent} percent | {option}, {count, plural, one {# vot} few {# voturi} other {# de voturi}}, {percent} la sută | {option}, {count, plural, one {# vote} other {# votes}}, {percent} pour cent | {option}, {count, plural, one {# voto} other {# votos}}, {percent} por ciento | {option}, {count, plural, one {# voto} other {# voti}}, {percent} percento |
+| selected | Selected | Selectat | Sélectionné | Seleccionado | Selezionato |
+| showVoters | Show who voted | Vezi cine a votat | Voir qui a voté | Ver quién votó | Vedi chi ha votato |
+| errors.invalidPoll | A poll needs a question and at least two different options. | Un sondaj are nevoie de o întrebare și cel puțin două variante diferite. | Un sondage a besoin d’une question et d’au moins deux options différentes. | Una encuesta necesita una pregunta y al menos dos opciones distintas. | Un sondaggio ha bisogno di una domanda e di almeno due opzioni diverse. |
+| errors.pollClosed | This poll is closed. | Sondajul e închis. | Ce sondage est fermé. | Esta encuesta está cerrada. | Questo sondaggio è chiuso. |
+
+Android/iOS use their own plural mechanisms for the `{count, plural}` rows (Android `<plurals>` with `one`/`few`/`other` for ro; iOS xcstrings plural variations).
+
 ### Marketplace availability (migration `20261123170000_market_status_calendar.sql`)
 - **Two independent fields**: `status` says what kind of offer it is (`free` / `trade`, badge top-left); `availability` says whether it can still be had: `available` (default, no badge), `reserved` (tangerine badge, hourglass) or `taken` (dark badge, photo dimmed and greyed). Clients read unknown or missing values as `available`.
 - **Who it's reserved for is private** (since `20261124100000_requests_food_expiry.sql`): the owner picks a requester ("I want it", see Requests and picking), which sets `reserved`; only the owner and the picked person can see who it is (the request rows), everyone else sees the plain "Reserved" badge and the request count. Nothing about the pick is stored on the item row. New requests are refused while an item is reserved or taken; "Ask in chat" still works for being next in line.
