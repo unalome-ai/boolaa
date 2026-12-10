@@ -442,7 +442,9 @@
     "nothingPicked": "Pick someone first.",
     "invalidExpiry": "Pick a time in the next 14 days.",
     "tooManyMentions": "You can mention up to 10 people in one message.",
-    "tooManyFeedback": "You've sent a lot of feedback in the last hour. Try again later."
+    "tooManyFeedback": "You've sent a lot of feedback in the last hour. Try again later.",
+    "invalidPoll": "A poll needs a question and at least two different options.",
+    "pollClosed": "This poll is closed."
   },
   "safety": {
     "moreActions": "More actions",
@@ -775,5 +777,31 @@
     "send": "Send",
     "sending": "Sending…",
     "thanks": "Thanks! We read every message."
+  },
+  "polls": {
+    "button": "Poll",
+    "newTitle": "New poll",
+    "question": "Question",
+    "questionPlaceholder": "Ask something…",
+    "options": "Options",
+    "optionPlaceholder": "Option {n}",
+    "removeOption": "Remove option {n}",
+    "multiple": "Allow multiple answers",
+    "send": "Send poll",
+    "label": "Poll",
+    "labelMultiple": "Multiple answers",
+    "closed": "Closed",
+    "pollClosed": "Poll closed",
+    "votes": "{count, plural, one {# vote} other {# votes}}",
+    "noVotes": "No votes yet",
+    "close": "Close poll",
+    "closeConfirmTitle": "Close this poll?",
+    "closeConfirmBody": "No one can vote after that. The results stay.",
+    "votesTitle": "Votes",
+    "noVotesOption": "No votes",
+    "you": "You",
+    "optionA11y": "{option}, {count, plural, one {# vote} other {# votes}}, {percent} percent",
+    "selected": "Selected",
+    "showVoters": "Show who voted"
   }
 }

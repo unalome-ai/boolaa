@@ -22,6 +22,7 @@ import {
   type SearchHit,
   type SearchKind,
 } from "@/lib/search";
+import { POLL_PREFIX } from "@/lib/polls";
 import { cx } from "@/lib/utils";
 
 const KIND_ICON: Record<SearchKind, LucideIcon> = {
@@ -60,7 +61,7 @@ type State =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "error" }
-  | { status: "done"; query: string; hits: SearchHit[] };
+  | { status: "done"; query: string; hits: SearchHit[]; polls: Set<string> };
 
 /** The header button that opens search for the current bubble. */
 export function SearchButton({ onClick }: { onClick: () => void }) {
@@ -112,7 +113,17 @@ export function BubbleSearch({ open, onClose }: { open: boolean; onClose: () => 
       setState({ status: "loading" });
       const { data, error } = await supabase.rpc("search_bubble", { p_bubble_id: bubbleId, p_query: q, p_limit: SEARCH_LIMIT });
       if (mine !== seq.current) return; // a newer query (or bubble) took over
-      setState(error ? { status: "error" } : { status: "done", query: q, hits: parseHits(data) });
+      if (error) return setState({ status: "error" });
+      const hits = parseHits(data);
+      // Poll messages show their question with a 📊 in front (docs/boolaa-spec.md, "Polls" → Elsewhere).
+      const chatIds = hits.filter((h) => h.kind === "chat_message").map((h) => h.id);
+      const polls = new Set<string>();
+      if (chatIds.length) {
+        const { data: rows } = await supabase.from("chat_messages").select("id").in("id", chatIds).eq("kind", "poll");
+        if (mine !== seq.current) return;
+        rows?.forEach((r) => polls.add(r.id));
+      }
+      setState({ status: "done", query: q, hits, polls });
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [open, query, bubbleId, supabase, attempt]);
@@ -190,6 +201,7 @@ export function BubbleSearch({ open, onClose }: { open: boolean; onClose: () => 
                   </span>
                   {hit.snippet && (
                     <span className="line-clamp-2 block break-words text-[15px] text-fg/85" data-testid="search-snippet">
+                      {state.polls.has(hit.id) && <span data-testid="search-poll">{POLL_PREFIX}</span>}
                       <Highlighted text={hit.snippet} words={hit.matched_words} />
                     </span>
                   )}

@@ -62,6 +62,8 @@ type ErrorKey =
   | "invalidExpiry"
   | "tooManyMentions"
   | "tooManyFeedback"
+  | "invalidPoll"
+  | "pollClosed"
   | "generic";
 
 /** Messages that take an argument: `codeWrong` shows how many tries are left. */
@@ -151,6 +153,11 @@ export function errorKey(e: unknown): ErrorKey {
   if (msg.includes("too many mentions")) return "tooManyMentions";
   // A client bug, nothing the user can fix (docs/boolaa-spec.md, "Mentions" → Errors).
   if (msg.includes("invalid mentions")) return "generic";
+  // Polls (20261210100000_chat_polls.sql). "poll not found", "invalid poll vote" and "only the poll
+  // creator can close it" stay generic. Checked before "invalid poll" would match "invalid poll vote".
+  if (msg.includes("invalid poll vote")) return "generic";
+  if (msg.includes("invalid poll")) return "invalidPoll";
+  if (msg.includes("poll closed")) return "pollClosed";
   // Send feedback (20261207100000_feedback.sql).
   if (msg.includes("too many feedback")) return "tooManyFeedback";
   // Invite links (20261123140000_invite_links.sql).

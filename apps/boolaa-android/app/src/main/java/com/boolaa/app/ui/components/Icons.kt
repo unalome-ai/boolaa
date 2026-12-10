@@ -12,6 +12,11 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ManageAccounts
 import androidx.compose.material.icons.rounded.AddReaction
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CheckBox
+import androidx.compose.material.icons.rounded.CheckBoxOutlineBlank
+import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.BookmarkAdded
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.TaskAlt
@@ -119,6 +124,12 @@ object BoolaaIcons {
     val RemoveMember = Icons.Rounded.PersonRemove
     val ManageMember = Icons.Rounded.ManageAccounts
     val Feedback = Icons.Rounded.Feedback
+    /** Polls (chat composer button and the card's label). */
+    val Poll = Icons.Rounded.BarChart
+    val RadioOn = Icons.Rounded.RadioButtonChecked
+    val RadioOff = Icons.Rounded.RadioButtonUnchecked
+    val CheckboxOn = Icons.Rounded.CheckBox
+    val CheckboxOff = Icons.Rounded.CheckBoxOutlineBlank
 
     /** Owner crown (Material Symbols "crown" is not in the icons artifact, so it is drawn here). */
     val Crown: ImageVector by lazy {

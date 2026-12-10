@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -228,6 +229,10 @@ class ChatViewModel(private val container: AppContainer, private val bubbleId: S
     private val authors = mutableMapOf<String, UserProfile>()
     private var markedId: String? = null
     val reactions = reactionStore(container.api, bubbleId, com.boolaa.app.model.ReactionTarget.CHAT_MESSAGE, _messages) { it.id }
+    /** Polls of the poll messages held (docs/boolaa-spec.md "Polls"), loaded with each page and live arrival. */
+    val polls = com.boolaa.app.core.PollStore(container.api, bubbleId) { id -> _messages.value?.any { it.id == id } == true }
+    private val _creatingPoll = MutableStateFlow(false)
+    val creatingPoll = _creatingPoll.asStateFlow()
     /** Messages of this bubble in the outbox ("Sending…" / "Not sent — tap to retry"), in the order written. */
     val pending = container.outbox.items.map { com.boolaa.app.core.OutboxRules.forBubble(it, bubbleId) }
         .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, emptyList())
@@ -264,6 +269,10 @@ class ChatViewModel(private val container: AppContainer, private val bubbleId: S
         viewModelScope.launch {
             _messages.drop(1).debounce(1_000).collect { list -> if (list != null) saveNewestPage(list) }
         }
+        // Polls load for poll messages as they appear (live arrivals, older pages, a jump).
+        viewModelScope.launch {
+            _messages.map { pollIds(it) }.distinctUntilChanged().collect { polls.sync(it) }
+        }
         // Sign photo paths as they appear (one batched call per change; cached per path for the hour).
         viewModelScope.launch {
             _messages.map { ChatMerge.imagePaths(it) }.distinctUntilChanged().collect { container.chatImages.ensure(it) }
@@ -276,6 +285,46 @@ class ChatViewModel(private val container: AppContainer, private val bubbleId: S
             launchCatching(trackBusy = false) {
                 mergeNewestPage()
                 reactions.refresh(liveIds())
+                polls.refresh(pollIds(_messages.value))
+            }
+        }
+    }
+
+    private fun pollIds(list: List<ChatMessage>?) = list.orEmpty().filter { it.isPoll }.map { it.id }
+
+    /** A member's profile from the ones loaded for the chat (the Votes sheet; unknown → null, shown as "Someone"). */
+    fun profileOf(userId: String): UserProfile? = authors[userId]
+
+    /** Taps an option: optimistic at once; a failure reverts it and shows the error ("This poll is closed."). */
+    fun vote(pollId: String, optionId: String) {
+        val me = container.session.state.value.userId ?: return
+        launchCatching(trackBusy = false) { polls.vote(pollId, optionId, me) }
+    }
+
+    /** Creator only, after the confirmation. */
+    fun closePoll(pollId: String) = launchCatching(trackBusy = false) { polls.close(pollId) }
+
+    /**
+     * `create_poll`, then the message itself so it shows even before the live INSERT. [onResult] gets null when sent,
+     * else the error text for the sheet (which keeps what was typed).
+     */
+    fun createPoll(question: String, options: List<String>, multiple: Boolean, onResult: (Int?) -> Unit) {
+        if (_creatingPoll.value) return
+        _creatingPoll.value = true
+        viewModelScope.launch {
+            try {
+                val created = api.createPoll(bubbleId, question, options, multiple)
+                onResult(null)
+                runCatching { api.chatMessage(created.messageId) }.getOrNull()?.let { merge(it) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.w("Boolaa", "create_poll failed", e)
+                val kind = com.boolaa.app.core.UserFacingError.classify(e)
+                com.boolaa.app.state.SecurityEvents.emitFor(kind)
+                onResult(kind.message)
+            } finally {
+                _creatingPoll.value = false
             }
         }
     }
@@ -342,6 +391,7 @@ class ChatViewModel(private val container: AppContainer, private val bubbleId: S
             _messages.update { current -> ChatMerge.mergePage(current.orEmpty(), loaded, authors) }
             _messages.value?.let { saveNewestPage(it) }
             reactions.refresh(liveIds())
+            polls.refresh(pollIds(_messages.value))
         }
     }
 
@@ -409,6 +459,8 @@ class ChatViewModel(private val container: AppContainer, private val bubbleId: S
         }
         // Reactions ride on the same channel: INSERT by bubble, DELETE by id (docs/boolaa-spec.md "Reactions").
         val reactionListeners = reactions.listenOn(ch)
+        // Polls too: UPDATE on polls (closing), INSERT / DELETE on poll_votes (docs/boolaa-spec.md "Polls", Live).
+        val pollListeners = polls.listenOn(ch)
         fun decode(record: kotlinx.serialization.json.JsonObject) =
             runCatching { BoolaaJson.json.decodeFromJsonElement(ChatMessage.serializer(), record) }
                 .onFailure { Log.w("Boolaa", "bad realtime chat record", it) }.getOrNull()
@@ -428,13 +480,20 @@ class ChatViewModel(private val container: AppContainer, private val bubbleId: S
                         // Only rows we hold: an UPDATE of an older, unloaded message would open a gap in the pages.
                         val held = _messages.value?.firstOrNull { it.id == m.id } ?: return@collect
                         if (held.imagePath != null && m.imagePath == null) container.chatImages.forget(held.imagePath)
-                        if (m.isDeleted) reactions.dropTarget(m.id)
+                        if (m.isDeleted) { reactions.dropTarget(m.id); polls.dropMessage(m.id) }
                         merge(m)
                     }
                 }
                 reactionListeners(this)
+                pollListeners(this)
                 runCatching { ch.subscribe(blockUntilSubscribed = true) }
-                    .onSuccess { if (_messages.value != null) runCatching { mergeNewestPage() } }
+                    .onSuccess {
+                        if (_messages.value != null) {
+                            runCatching { mergeNewestPage() }
+                            // On reconnect / foreground the polls of the loaded messages are reloaded (missed votes).
+                            polls.refresh(pollIds(_messages.value))
+                        }
+                    }
                     .onFailure { Log.w("Boolaa", "realtime subscribe chat failed", it) }
                 awaitCancellation()
             }
@@ -488,6 +547,7 @@ class ChatViewModel(private val container: AppContainer, private val bubbleId: S
         val path = api.deleteChatMessage(message.id)
         _messages.update { list -> list?.map { if (it.id == message.id && !it.isDeleted) ChatMerge.deleted(it, Instant.now()) else it } }
         reactions.dropTarget(message.id)
+        polls.dropMessage(message.id)
         message.imagePath?.let { container.chatImages.forget(it) }
         api.removeChatImage(path, me)
     }
@@ -537,6 +597,17 @@ fun ChatScreen(
     val sending by vm.busy.collectAsStateWithLifecycle()
     val reactionRows by vm.reactions.rows.collectAsStateWithLifecycle()
     val reactionsByMessage = remember(reactionRows, me) { com.boolaa.app.core.ReactionMerge.summaries(reactionRows, me) }
+    val pollsByMessage by vm.polls.polls.collectAsStateWithLifecycle()
+    val pollVotes by vm.polls.votes.collectAsStateWithLifecycle()
+    val pollPending by vm.polls.pending.collectAsStateWithLifecycle()
+    val tallies = remember(pollsByMessage, pollVotes, pollPending, me) {
+        val byPoll = pollVotes.values.groupBy { it.pollId }
+        pollsByMessage.mapValues { (_, p) -> com.boolaa.app.core.PollRules.tally(p, byPoll[p.id].orEmpty(), me, pollPending[p.id]) }
+    }
+    val creatingPoll by vm.creatingPoll.collectAsStateWithLifecycle()
+    var composingPoll by rememberSaveable { mutableStateOf(false) }
+    var votesFor by rememberSaveable { mutableStateOf<String?>(null) }
+    var closingPoll by remember { mutableStateOf<String?>(null) }
     val issue by vm.loadIssue.collectAsStateWithLifecycle()
     val pendingAll by vm.pending.collectAsStateWithLifecycle()
     val composer = rememberSaveable(saver = ComposerState.Saver) { ComposerState() }
@@ -696,6 +767,15 @@ fun ChatScreen(
                                     reactions = reactionsByMessage[message.id].orEmpty(),
                                     onReact = if (!message.isDeleted) ({ kind -> vm.react(message.id, kind) }) else null,
                                     mentionNames = mentionNames, me = me, myName = state.profile?.name,
+                                    pollContent = pollsByMessage[message.id]?.takeIf { message.isPoll }?.let { poll ->
+                                        val tally = tallies[message.id] ?: return@let null
+                                        @Composable { textColor: Color ->
+                                            PollCard(poll, tally, textColor, onVote = { vm.vote(poll.id, it) }, onShowVotes = { votesFor = message.id })
+                                        }
+                                    },
+                                    onClosePoll = pollsByMessage[message.id]
+                                        ?.takeIf { message.isPoll && it.creatorId == me && !it.isClosed }
+                                        ?.let { poll -> { closingPoll = poll.id } },
                                 )
                             }
                             is ChatRow.Pending -> PendingMessageRow(row.message, bubbleHue, onRetry = { vm.retry(row.message.clientId) },
@@ -768,6 +848,20 @@ fun ChatScreen(
                 Icon(BoolaaIcons.Camera, contentDescription = null, tint = Hue.grape.text, modifier = Modifier.size(24.dp))
                 PhotoSourceMenu(photoSource)
             }
+            // "Poll" next to the photo button: opens "New poll" (docs/boolaa-spec.md "Polls", Composer).
+            val pollLabel = stringResource(R.string.poll_button)
+            Box(
+                Modifier.padding(end = 8.dp, bottom = 4.dp).size(48.dp).clip(CircleShape).background(c.field)
+                    .clickableRipple(scale = 0.88f, enabled = !creatingPoll) {
+                        Haptics.light(view)
+                        composingPoll = true
+                    }
+                    .semantics { contentDescription = pollLabel; role = Role.Button }
+                    .testTag("chat-poll"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(BoolaaIcons.Poll, contentDescription = null, tint = Hue.grape.text, modifier = Modifier.size(24.dp))
+            }
             val source = remember { MutableInteractionSource() }
             val focused by source.collectIsFocusedAsState()
             val ring by animateColorAsState(if (focused) c.focusRing else c.fieldBorder, Motion.fade())
@@ -825,6 +919,34 @@ fun ChatScreen(
         }
     }
     reporting?.let { ReportSheet(it, onDismiss = { reporting = null }) }
+    if (composingPoll) {
+        NewPollSheet(creatingPoll, onDismiss = { if (!creatingPoll) composingPoll = false }) { question, options, multiple, onFailed ->
+            vm.createPoll(question, options, multiple) { failed ->
+                if (failed == null) {
+                    composingPoll = false
+                    Haptics.play(view, com.boolaa.app.core.Interaction.SEND)
+                } else onFailed(failed)
+            }
+        }
+    }
+    votesFor?.let { messageId ->
+        val poll = pollsByMessage[messageId]
+        val tally = tallies[messageId]
+        if (poll == null || tally == null) {
+            LaunchedEffect(messageId) { votesFor = null }
+        } else {
+            PollVotesSheet(poll, tally, me, vm::profileOf, onDismiss = { votesFor = null })
+        }
+    }
+    closingPoll?.let { pollId ->
+        ConfirmDialog(
+            title = stringResource(R.string.poll_close_confirm_title),
+            message = stringResource(R.string.poll_close_confirm_body),
+            confirm = stringResource(R.string.poll_close),
+            onConfirm = { vm.closePoll(pollId) },
+            onDismiss = { closingPoll = null },
+        )
+    }
     deleting?.let { message ->
         ConfirmDialog(
             title = stringResource(R.string.chat_delete_confirm_title),
@@ -979,7 +1101,13 @@ fun MessageRow(
     reactions: List<com.boolaa.app.core.ReactionSummary> = emptyList(), onReact: ((com.boolaa.app.model.ReactionKind) -> Unit)? = null,
     /** Mention candidates' current names by lower-case id; [me] / [myName] the reader (docs/boolaa-spec.md "Mentions"). */
     mentionNames: Map<String, String> = emptyMap(), me: String? = null, myName: String? = null,
+    /** A poll message's card (docs/boolaa-spec.md "Polls"), given the bubble's text colour; null for other messages. */
+    pollContent: (@Composable (Color) -> Unit)? = null,
+    /** "Close poll" in the message's menu (the creator, while open). */
+    onClosePoll: (() -> Unit)? = null,
 ) {
+    val isPollCard = pollContent != null && !message.isDeleted
+    val closePollLabel = stringResource(R.string.poll_close)
     val parts = remember(message.content, message.mentions, me, myName, mentionNames) {
         Mentions.parts(message.content, message.mentions, me, myName, mentionNames)
     }
@@ -1031,13 +1159,26 @@ fun MessageRow(
                 val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Ltr) 0f else size.width - w
                 drawRoundRect(mentionBar, Offset(x, 0f), Size(w, size.height), CornerRadius(w / 2))
             }.padding(start = 7.dp) else Modifier)
-            .clearAndSetSemantics {
-                contentDescription = description
-                if (!message.isDeleted) customActions = listOfNotNull(
-                    onReact?.let { CustomAccessibilityAction(reactLabel) { menu.value = true; true } },
-                    action?.let { CustomAccessibilityAction(actionLabel) { it(); true } },
-                ) + links.map { url -> CustomAccessibilityAction(url) { runCatching { uriHandler.openUri(url) }.isSuccess } }
-            },
+            .then(
+                if (isPollCard) {
+                    // A poll keeps its options reachable one by one (radio buttons / checkboxes); the row only adds
+                    // the message actions.
+                    Modifier.semantics {
+                        isTraversalGroup = true
+                        customActions = listOfNotNull(
+                            onReact?.let { CustomAccessibilityAction(reactLabel) { menu.value = true; true } },
+                            onClosePoll?.let { CustomAccessibilityAction(closePollLabel) { it(); true } },
+                            action?.let { CustomAccessibilityAction(actionLabel) { it(); true } },
+                        )
+                    }
+                } else Modifier.clearAndSetSemantics {
+                    contentDescription = description
+                    if (!message.isDeleted) customActions = listOfNotNull(
+                        onReact?.let { CustomAccessibilityAction(reactLabel) { menu.value = true; true } },
+                        action?.let { CustomAccessibilityAction(actionLabel) { it(); true } },
+                    ) + links.map { url -> CustomAccessibilityAction(url) { runCatching { uriHandler.openUri(url) }.isSuccess } }
+                },
+            ),
         horizontalArrangement = if (isMine) Arrangement.End else Arrangement.Start,
         verticalAlignment = Alignment.Bottom,
     ) {
@@ -1045,7 +1186,7 @@ fun MessageRow(
             if (showAuthor) Avatar(message.sender, 30.dp, Modifier.padding(bottom = 16.dp)) else Spacer(Modifier.size(30.dp))
         }
         Column(
-            Modifier.padding(horizontal = 8.dp).widthIn(max = 290.dp),
+            Modifier.padding(horizontal = 8.dp).widthIn(max = 290.dp).then(if (isPollCard) Modifier.fillMaxWidth() else Modifier),
             horizontalAlignment = if (isMine) Alignment.End else Alignment.Start,
             verticalArrangement = Arrangement.spacedBy(3.dp),
         ) {
@@ -1079,7 +1220,9 @@ fun MessageRow(
             } else {
                 Column(
                     Modifier
-                        .then(if (isMine) Modifier.mineBubble(bubbleHue, gloss = message.imagePath == null) else Modifier.theirBubble(senderHue))
+                        // A poll card takes the full width of the column (docs/boolaa-spec.md "Polls", Message).
+                        .then(if (isPollCard) Modifier.fillMaxWidth() else Modifier)
+                        .then(if (isMine) Modifier.mineBubble(bubbleHue, gloss = message.imagePath == null && !isPollCard) else Modifier.theirBubble(senderHue))
                         .then(ring)
                         .then(
                             // Long press: the reactions row plus Delete (own) or Report (others) below it.
@@ -1091,6 +1234,11 @@ fun MessageRow(
                     if (onReact != null) {
                         com.boolaa.app.ui.components.ReactionPickerMenu(menu.value, onDismiss = { menu.value = false },
                             onPick = { menu.value = false; onReact(it) }, tag = "reactions-${message.id}") {
+                            if (onClosePoll != null) androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(closePollLabel, style = Type.body, color = c.textPrimary) },
+                                onClick = { menu.value = false; onClosePoll() },
+                                modifier = Modifier.testTag("menu-close-poll"),
+                            )
                             if (action != null) androidx.compose.material3.DropdownMenuItem(
                                 text = { Text(actionLabel, style = Type.body, color = if (onDelete != null) c.dangerText else c.textPrimary) },
                                 onClick = { menu.value = false; action() },
@@ -1098,7 +1246,9 @@ fun MessageRow(
                             )
                         }
                     }
-                    if (message.imagePath != null) {
+                    if (isPollCard) {
+                        pollContent?.invoke(if (isMine) bubbleHue.onFill else c.textPrimary)
+                    } else if (message.imagePath != null) {
                         val context = LocalContext.current
                         // Signed URLs change every hour; cache the pixels by object path instead.
                         val request = remember(imageUrl, message.imagePath) {
@@ -1112,7 +1262,7 @@ fun MessageRow(
                             modifier = Modifier.size(240.dp).background(c.field).testTag("message-photo-${message.id}"),
                         )
                     }
-                    if (message.content.isNotEmpty()) {
+                    if (!isPollCard && message.content.isNotEmpty()) {
                         // Links are tappable and open in the browser (no previews in chat): onFill on yours, the sender's
                         // text shade on others' (both ≥ 4.5:1, §8.6). Mentions: semibold grape text on others', the text
                         // colour semibold underlined on yours, a filled grape pill for the reader.

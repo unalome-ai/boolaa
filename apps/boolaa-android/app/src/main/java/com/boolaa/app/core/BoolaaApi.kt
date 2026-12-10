@@ -348,6 +348,59 @@ class BoolaaApi(val client: SupabaseClient) {
             .associate { it.path to it.signedURL }
     }
 
+    // Polls (docs/boolaa-spec.md "Polls"): writes only through the RPCs; reads under RLS.
+
+    /**
+     * Posts a poll to [bubbleId]'s chat (the message arrives through the chat channel like any other). Raises
+     * 'invalid poll' (question / options) and 'poll not found' (not a member).
+     */
+    suspend fun createPoll(bubbleId: String, question: String, options: List<String>, multiple: Boolean): PollCreated =
+        PollCodec.created(client.postgrest.rpc("create_poll", buildJsonObject {
+            put("p_bubble_id", bubbleId)
+            put("p_question", question)
+            putJsonArray("p_options") { options.forEach { add(JsonPrimitive(it)) } }
+            put("p_multiple", multiple)
+        }).data)
+
+    /**
+     * Replaces the caller's choice in [pollId] with [optionIds] (empty takes the vote back) and returns their votes.
+     * Raises 'poll closed', 'poll not found', 'invalid poll vote'.
+     */
+    suspend fun votePoll(pollId: String, optionIds: Collection<String>): List<PollVoteResult> =
+        PollCodec.voteResult(client.postgrest.rpc("vote_poll", buildJsonObject {
+            put("p_poll_id", pollId)
+            putJsonArray("p_option_ids") { optionIds.forEach { add(JsonPrimitive(it)) } }
+        }).data)
+
+    /** Creator only; returns `closed_at` (closing twice keeps the first). Raises 'only the poll creator can close it'. */
+    suspend fun closePoll(pollId: String): Instant? =
+        PollCodec.closedAt(client.postgrest.rpc("close_poll", buildJsonObject { put("p_poll_id", pollId) }).data)
+
+    /** The polls (with their options) behind [messageIds], in chunks of 100. */
+    suspend fun polls(messageIds: Collection<String>): List<Poll> =
+        PollMerge.chunks(messageIds).flatMap { chunk ->
+            PollCodec.polls(client.from("polls")
+                .select(Columns.raw("id, message_id, creator_id, question, multiple, closed_at, options:poll_options(id, position, text)")) {
+                    filter { isIn("message_id", chunk) }
+                }.data)
+        }
+
+    /** Every visible vote of [pollIds], in chunks of 100 (voters in a block relationship are left out by RLS). */
+    suspend fun pollVotes(pollIds: Collection<String>): List<PollVote> =
+        PollMerge.chunks(pollIds).flatMap { chunk ->
+            PollCodec.votes(client.from("poll_votes").select(Columns.raw("id, poll_id, option_id, user_id")) {
+                filter { isIn("poll_id", chunk) }
+            }.data)
+        }
+
+    /** Which of [messageIds] are polls (search hits don't carry the message kind). */
+    suspend fun pollMessageIds(bubbleId: String, messageIds: Collection<String>): Set<String> =
+        PollMerge.chunks(messageIds).flatMap { chunk ->
+            json.parseToJsonElement(client.from("chat_messages").select(Columns.raw("id")) {
+                filter { eq("bubble_id", bubbleId); eq("kind", ChatMessage.KIND_POLL); isIn("id", chunk) }
+            }.data).jsonArray.mapNotNull { (it as? JsonObject)?.get("id")?.jsonPrimitive?.content }
+        }.toSet()
+
     /** One row per approved bubble: unread count (capped at 100) and the last-read marker. */
     suspend fun chatUnreadCounts(): List<ChatUnread> = client.postgrest.rpc("chat_unread_counts").list()
 

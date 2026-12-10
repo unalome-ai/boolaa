@@ -442,7 +442,9 @@
     "nothingPicked": "Scegli prima qualcuno.",
     "invalidExpiry": "Scegli un momento entro i prossimi 14 giorni.",
     "tooManyMentions": "Puoi menzionare fino a 10 persone in un messaggio.",
-    "tooManyFeedback": "Hai inviato molti feedback nell'ultima ora. Riprova più tardi."
+    "tooManyFeedback": "Hai inviato molti feedback nell'ultima ora. Riprova più tardi.",
+    "invalidPoll": "Un sondaggio ha bisogno di una domanda e di almeno due opzioni diverse.",
+    "pollClosed": "Questo sondaggio è chiuso."
   },
   "safety": {
     "moreActions": "Altre azioni",
@@ -775,5 +777,31 @@
     "send": "Invia",
     "sending": "Invio…",
     "thanks": "Grazie! Leggiamo ogni messaggio."
+  },
+  "polls": {
+    "button": "Sondaggio",
+    "newTitle": "Nuovo sondaggio",
+    "question": "Domanda",
+    "questionPlaceholder": "Chiedi qualcosa…",
+    "options": "Opzioni",
+    "optionPlaceholder": "Opzione {n}",
+    "removeOption": "Rimuovi l’opzione {n}",
+    "multiple": "Consenti più risposte",
+    "send": "Invia sondaggio",
+    "label": "Sondaggio",
+    "labelMultiple": "Più risposte",
+    "closed": "Chiuso",
+    "pollClosed": "Sondaggio chiuso",
+    "votes": "{count, plural, one {# voto} other {# voti}}",
+    "noVotes": "Ancora nessun voto",
+    "close": "Chiudi sondaggio",
+    "closeConfirmTitle": "Chiudere questo sondaggio?",
+    "closeConfirmBody": "Nessuno potrà più votare. I risultati restano.",
+    "votesTitle": "Voti",
+    "noVotesOption": "Nessun voto",
+    "you": "Tu",
+    "optionA11y": "{option}, {count, plural, one {# voto} other {# voti}}, {percent} percento",
+    "selected": "Selezionato",
+    "showVoters": "Vedi chi ha votato"
   }
 }

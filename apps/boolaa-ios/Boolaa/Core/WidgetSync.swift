@@ -49,7 +49,7 @@ final class WidgetSync {
                 bubbleName: name,
                 unread: unread.first { $0.bubbleId == bubbleID }?.unreadCount ?? 0,
                 message: messages.last.map {
-                    .init(sender: $0.sender?.displayName ?? String(localized: "Someone"), text: $0.content,
+                    .init(sender: $0.sender?.displayName ?? String(localized: "Someone"), text: $0.previewText,
                           isPhoto: $0.imagePath != nil && $0.content.isEmpty, date: $0.createdAt)
                 },
                 events: events.map { .init(title: $0.title, date: $0.datetime, location: $0.location, going: $0.rsvpList.count) },

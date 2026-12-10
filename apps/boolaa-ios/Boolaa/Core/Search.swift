@@ -75,6 +75,17 @@ enum SearchRules {
     }
 
     static func hits(_ rows: [SearchHitRow]) -> [SearchHit] { rows.compactMap(\.hit) }
+
+    /// Chat hits that are polls get 📊 in front of their snippet (docs/boolaa-spec.md, "Polls").
+    static func markPolls(_ hits: [SearchHit], pollMessageIDs: Set<UUID>) -> [SearchHit] {
+        guard !pollMessageIDs.isEmpty else { return hits }
+        return hits.map { hit in
+            guard hit.kind == .chatMessage, pollMessageIDs.contains(hit.id), let snippet = hit.snippet else { return hit }
+            return SearchHit(kind: hit.kind, id: hit.id, title: hit.title, snippet: PollRules.preview(snippet, isPoll: true),
+                             authorID: hit.authorID, authorName: hit.authorName, createdAt: hit.createdAt, eventAt: hit.eventAt,
+                             matchedWords: hit.matchedWords)
+        }
+    }
 }
 
 enum SearchHighlight {
@@ -165,7 +176,11 @@ extension BoolaaAPI {
         let rows: [SearchHitRow] = try await client
             .rpc("search_bubble", params: Params(p_bubble_id: bubbleID, p_query: query, p_limit: limit))
             .execute().value
-        return SearchRules.hits(rows)
+        let hits = SearchRules.hits(rows)
+        // Polls show their question with 📊 in front; the row doesn't carry the message kind (best effort).
+        let messages = hits.filter { $0.kind == .chatMessage }.map(\.id)
+        let polls = (try? await pollMessageIDs(among: messages)) ?? []
+        return SearchRules.markPolls(hits, pollMessageIDs: polls)
     }
 
     /// `chat_messages_around`: the message, up to 25 older ones and everything newer, chronological.

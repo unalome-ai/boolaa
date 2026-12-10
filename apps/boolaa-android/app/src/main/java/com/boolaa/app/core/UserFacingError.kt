@@ -85,6 +85,9 @@ enum class UserFacingError(@param:StringRes val message: Int) {
     TOO_MANY_MENTIONS(R.string.error_too_many_mentions),
     // Send feedback (20261207100000_feedback.sql): more than 10 in an hour.
     TOO_MANY_FEEDBACK(R.string.feedback_too_many),
+    // Polls (20261210100000_chat_polls.sql): question / options rejected; voting on a closed poll.
+    INVALID_POLL(R.string.error_invalid_poll),
+    POLL_CLOSED(R.string.error_poll_closed),
     GENERIC(R.string.error_generic);
 
     companion object {
@@ -157,6 +160,12 @@ enum class UserFacingError(@param:StringRes val message: Int) {
                 // Mentions: "invalid mentions" is a client bug (generic).
                 "too many mentions" to TOO_MANY_MENTIONS,
                 "too many feedback" to TOO_MANY_FEEDBACK,
+                // Polls: "invalid poll vote" (a client bug) must win over its prefix "invalid poll".
+                "invalid poll vote" to GENERIC,
+                "invalid poll" to INVALID_POLL,
+                "poll closed" to POLL_CLOSED,
+                "poll not found" to GENERIC,
+                "only the poll creator can close it" to GENERIC,
                 "invalid mentions" to GENERIC,
                 "item request gone" to REQUEST_GONE,
                 "item not found" to ITEM_GONE,

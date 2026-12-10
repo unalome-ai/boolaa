@@ -139,7 +139,13 @@ class SearchViewModel(private val container: AppContainer, private val bubbleId:
             delay(delayMs)
             _state.value = SearchUiState.Loading(q, previous)
             try {
-                _state.value = SearchUiState.Results(q, container.api.searchBubble(bubbleId, q))
+                val hits = container.api.searchBubble(bubbleId, q)
+                // Polls get their 📊 (best effort: without it they still show as the question).
+                val chatIds = SearchRules.chatIds(hits)
+                val polls = if (chatIds.isEmpty()) emptySet() else runCatching { container.api.pollMessageIds(bubbleId, chatIds) }
+                    .onFailure { if (it is CancellationException) throw it; Log.w("Boolaa", "poll kinds for search failed", it) }
+                    .getOrDefault(emptySet())
+                _state.value = SearchUiState.Results(q, SearchRules.markPolls(hits, polls))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -296,7 +302,8 @@ private fun ResultRow(hit: SearchHit, onClick: () -> Unit) {
     // Chat messages and food posts have no title: the author is the first line.
     val titleIsAuthor = hit.kind == SearchKind.CHAT_MESSAGE || hit.kind == SearchKind.FOOD_POST || title == null
     val line1 = if (titleIsAuthor) author else title!!
-    val snippet = hit.snippet?.takeIf { it.isNotBlank() }
+    // A poll's question gets its 📊 (docs/boolaa-spec.md "Polls", Elsewhere).
+    val snippet = hit.snippet?.takeIf { it.isNotBlank() }?.let { com.boolaa.app.core.PollRules.preview(it, hit.isPoll) }
     val date = if (hit.kind == SearchKind.EVENT && hit.eventAt != null) Formats.dateTime(hit.eventAt, locale) else Formats.relative(hit.createdAt, locale)
     val meta = listOfNotNull(kindLabel, author.takeUnless { titleIsAuthor }, date).joinToString(" · ")
     val description = listOfNotNull(kindLabel, line1, snippet, date).joinToString(", ")

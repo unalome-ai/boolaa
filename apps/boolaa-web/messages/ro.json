@@ -442,7 +442,9 @@
     "nothingPicked": "Alege mai întâi pe cineva.",
     "invalidExpiry": "Alege o oră din următoarele 14 zile.",
     "tooManyMentions": "Poți menționa cel mult 10 persoane într-un mesaj.",
-    "tooManyFeedback": "Ai trimis mult feedback în ultima oră. Încearcă mai târziu."
+    "tooManyFeedback": "Ai trimis mult feedback în ultima oră. Încearcă mai târziu.",
+    "invalidPoll": "Un sondaj are nevoie de o întrebare și cel puțin două variante diferite.",
+    "pollClosed": "Sondajul e închis."
   },
   "safety": {
     "moreActions": "Mai multe acțiuni",
@@ -775,5 +777,31 @@
     "send": "Trimite",
     "sending": "Se trimite…",
     "thanks": "Mulțumim! Citim fiecare mesaj."
+  },
+  "polls": {
+    "button": "Sondaj",
+    "newTitle": "Sondaj nou",
+    "question": "Întrebare",
+    "questionPlaceholder": "Întreabă ceva…",
+    "options": "Variante",
+    "optionPlaceholder": "Varianta {n}",
+    "removeOption": "Șterge varianta {n}",
+    "multiple": "Permite mai multe răspunsuri",
+    "send": "Trimite sondajul",
+    "label": "Sondaj",
+    "labelMultiple": "Mai multe răspunsuri",
+    "closed": "Închis",
+    "pollClosed": "Sondaj închis",
+    "votes": "{count, plural, one {# vot} few {# voturi} other {# de voturi}}",
+    "noVotes": "Niciun vot încă",
+    "close": "Închide sondajul",
+    "closeConfirmTitle": "Închizi sondajul?",
+    "closeConfirmBody": "Nimeni nu mai poate vota după asta. Rezultatele rămân.",
+    "votesTitle": "Voturi",
+    "noVotesOption": "Niciun vot",
+    "you": "Tu",
+    "optionA11y": "{option}, {count, plural, one {# vot} few {# voturi} other {# de voturi}}, {percent} la sută",
+    "selected": "Selectat",
+    "showVoters": "Vezi cine a votat"
   }
 }

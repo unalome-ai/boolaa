@@ -17,6 +17,8 @@ final class ChatModel {
     var highlighted: UUID?
     let images = ChatImageURLs()
     let reactions = ReactionStore(.chatMessage)
+    /// Polls of the loaded poll messages, with their votes (docs/boolaa-spec.md, "Polls").
+    let polls = PollStore()
     private var authors: [UUID: UserProfile] = [:]
     private var api: BoolaaAPI?
     private var bubbleID: UUID?
@@ -43,6 +45,9 @@ final class ChatModel {
         Task { await loadCandidates() }
     }
 
+    /// A member's name and avatar, from the members loaded for the chat (voters in the Votes sheet).
+    func author(_ id: UUID) -> UserProfile? { authors[id] }
+
     private func withAuthor(_ message: ChatMessage) -> ChatMessage {
         var message = message
         if message.sender == nil { message.sender = authors[message.senderId] }
@@ -58,6 +63,10 @@ final class ChatModel {
         let isNew = !messages.contains { $0.id == message.id }
         merge(message)
         noteMentions(of: message)
+        // A poll message that arrives live loads its poll the same way as a page.
+        if message.isPoll, !message.isDeleted, polls.poll(forMessage: message.id) == nil {
+            Task { await loadPolls(of: [message]) }
+        }
         if isNew, message.senderId != me, !message.isDeleted {
             let name = messages.first { $0.id == message.id }?.sender?.displayName ?? String(localized: "Someone")
             A11y.announce(A11y.join([A11y.newMessageFrom(name), message.content]))
@@ -74,13 +83,47 @@ final class ChatModel {
     /// UPDATE (a deletion): replace in place.
     func update(_ message: ChatMessage) {
         messages = ChatTimeline.applyUpdate(messages, withAuthor(message))
-        if message.isDeleted { reactions.dropTarget(message.id) }
+        if message.isDeleted {
+            reactions.dropTarget(message.id)
+            polls.dropMessage(message.id)
+        }
         scheduleCacheSave()
     }
 
     private func loadReactions(of rows: [ChatMessage]) async {
         guard let api, let bubbleID else { return }
         await reactions.load(api: api, bubbleID: bubbleID, targetIDs: rows.filter { !$0.isDeleted }.map(\.id))
+    }
+
+    private func loadPolls(of rows: [ChatMessage]) async {
+        guard let api else { return }
+        await polls.load(api: api, messages: rows)
+    }
+
+    func vote(_ poll: Poll, option: UUID, me: UUID?) async {
+        guard let api else { return }
+        if let e = await polls.vote(api: api, poll: poll, option: option, me: me) { error = e }
+    }
+
+    func close(_ poll: Poll) async {
+        guard let api else { return }
+        if let e = await polls.close(api: api, poll: poll) { error = e }
+    }
+
+    /// Posts a poll; the message arrives through the chat channel like any other. Returns the error, if any.
+    func createPoll(question: String, options: [String], multiple: Bool) async -> String? {
+        guard let api, let bubbleID else { return String(localized: UserFacingError.generic.message) }
+        do {
+            let created = try await api.createPoll(bubbleID: bubbleID, question: question, options: options, multiple: multiple)
+            // Don't wait for the live INSERT: show the message (and its poll) at once.
+            if let row = try? await api.chatMessage(id: created.messageId), self.bubbleID == bubbleID {
+                merge(row)
+                await loadPolls(of: [row])
+            }
+            return nil
+        } catch {
+            return error.userMessage
+        }
     }
 
     func react(_ message: ChatMessage, _ kind: ReactionKind, me: UUID?) async {
@@ -129,7 +172,9 @@ final class ChatModel {
             OfflineCache.shared.save(rows, key: OfflineCache.Key.chat(bubbleID))
             signPhotos(of: rows)
             await mentionable
+            async let pollsLoaded: Void = loadPolls(of: rows)
             await loadReactions(of: rows)
+            await pollsLoaded
         } catch {
             noteFailure(error)
         }
@@ -159,6 +204,7 @@ final class ChatModel {
             scheduleCacheSave()
             signPhotos(of: rows)
             await loadReactions(of: rows)
+            await loadPolls(of: messages) // reconnect / foreground: the polls of every loaded message
         } catch {
             noteFailure(error)
         }
@@ -195,6 +241,7 @@ final class ChatModel {
             onPrepended(anchor)
             signPhotos(of: page)
             await loadReactions(of: page)
+            await loadPolls(of: page)
         } catch {
             // Offline: no alert per scroll; the banner explains and scrolling up again retries.
             if Connectivity.isNetworkError(error) { Connectivity.shared.report(error) } else { self.error = error.userMessage }
@@ -217,6 +264,7 @@ final class ChatModel {
             signPhotos(of: rows)
             jumpTarget = id
             await loadReactions(of: rows)
+            await loadPolls(of: rows)
         } catch {
             self.error = error.userMessage
         }
@@ -230,6 +278,7 @@ final class ChatModel {
         let updates = channel.postgresChange(UpdateAction.self, schema: "public", table: "chat_messages", filter: filter)
         let reactionStreams = reactions.streams(on: channel, bubbleID: bubbleID,
                                                 holds: { [weak self] id in self?.messages.contains { $0.id == id } ?? false })
+        let pollStreams = polls.streams(on: channel, bubbleID: bubbleID)
         do {
             try await channel.subscribeWithError()
             await catchUp()
@@ -242,6 +291,7 @@ final class ChatModel {
         }
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await reactionStreams() }
+            group.addTask { await pollStreams() }
             group.addTask { [weak self] in
                 for await action in inserts {
                     if let message = try? action.decodeRecord(as: ChatMessage.self, decoder: BoolaaJSON.decoder) {
@@ -265,6 +315,7 @@ final class ChatModel {
         guard let api, let bubbleID, let rows = try? await api.chatPage(bubbleID: bubbleID, beforeID: nil) else { return }
         for row in rows { merge(row) }
         await loadReactions(of: rows)
+        await loadPolls(of: messages)
     }
 
     /// Soft-deletes one of our own messages, shows the placeholder at once, then removes its photo (best effort).
@@ -317,6 +368,10 @@ struct ChatView: View {
     @State private var visible = false
     @State private var lastMarked: UUID?
     @State private var pendingDelete: ChatMessage?
+    // Polls: the "New poll" sheet, the "Votes" sheet and the "Close poll" confirmation.
+    @State private var showPollSheet = false
+    @State private var votesFor: Poll?
+    @State private var pendingClose: Poll?
     @State private var viewing: ViewedPhoto?
     // Composer photo
     @State private var photo: Data?
@@ -354,6 +409,7 @@ struct ChatView: View {
                             let previous = index > 0 ? model.messages[index - 1] : nil
                             let next = index + 1 < model.messages.count ? model.messages[index + 1] : nil
                             let isMine = message.senderId == session.userID
+                            let poll = message.isPoll && !message.isDeleted ? model.polls.poll(forMessage: message.id) : nil
                             VStack(spacing: 4) {
                                 if message.id == model.dividerID { NewMessagesDivider() }
                                 MessageRow(message: message,
@@ -366,10 +422,17 @@ struct ChatView: View {
                                            endsGroup: next?.senderId != message.senderId,
                                            photoURL: model.images.url(for: message.imagePath),
                                            onPhotoTap: { url in viewing = ViewedPhoto(url: url) },
-                                           reactions: message.isDeleted ? [] : model.reactions.summary(for: message.id, me: session.userID))
+                                           reactions: message.isDeleted ? [] : model.reactions.summary(for: message.id, me: session.userID),
+                                           poll: poll,
+                                           pollTally: poll.flatMap { model.polls.tally($0, me: session.userID) },
+                                           onVote: { option in if let poll { vote(poll, option) } },
+                                           onShowVotes: { votesFor = poll })
                                     .reactionAccessibilityActions(enabled: !message.isDeleted) { react(message, $0) }
                                     .accessibilityActions {
                                         if !message.isDeleted {
+                                            if let poll, canClose(poll) {
+                                                Button { pendingClose = poll } label: { Text("Close poll") }
+                                            }
                                             if isMine {
                                                 Button { pendingDelete = message } label: { Text("Delete message") }
                                             } else {
@@ -378,7 +441,10 @@ struct ChatView: View {
                                         }
                                     }
                                     .modifier(ChatMessageMenu(message: message, isMine: isMine,
-                                                              onReact: { react(message, $0) }) { pendingDelete = message })
+                                                              onReact: { react(message, $0) },
+                                                              onClosePoll: closePollAction(poll)) {
+                                        pendingDelete = message
+                                    })
                                     .modifier(MessagePop(enabled: initialIDs.map { !$0.contains(message.id) } ?? false,
                                                          anchor: isMine ? .bottomTrailing : .bottomLeading))
                                     .overlay {
@@ -558,6 +624,29 @@ struct ChatView: View {
         } message: { _ in
             Text("It disappears for everyone in the bubble.")
         }
+        .alert("Close this poll?", isPresented: Binding(get: { pendingClose != nil }, set: { if !$0 { pendingClose = nil } }),
+               presenting: pendingClose) { poll in
+            Button("Close poll", role: .destructive) {
+                Interaction.destructiveConfirm.play()
+                Task { await model.close(poll) }
+            }
+            .accessibilityIdentifier("poll-close-confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("No one can vote after that. The results stay.")
+        }
+        .sheet(isPresented: $showPollSheet) {
+            PollComposerSheet(hue: bubbleHue) { question, options, multiple in
+                await model.createPoll(question: question, options: options, multiple: multiple)
+            }
+        }
+        .sheet(item: $votesFor) { poll in
+            if let tally = model.polls.tally(poll, me: session.userID) {
+                PollVotesSheet(poll: poll, tally: tally, me: session.userID, profile: { model.author($0) })
+                    .presentationDetents([.medium, .large])
+            }
+        }
+        .onAppear { if DebugHooks.initialOpen == "poll", !DebugHooks.pollSheetConsumed { DebugHooks.pollSheetConsumed = true; showPollSheet = true } }
         .fullScreenCover(item: $viewing) { photo in PhotoViewer(url: photo.url) }
         .photoSourcePicker(isPresented: $showPicker) { picked in Task { await preparePhoto(picked) } }
         .haptic(.send, trigger: sentCount)
@@ -621,6 +710,17 @@ struct ChatView: View {
                 .disabled(sending || preparingPhoto)
                 .accessibilityLabel(Text("Add a photo"))
                 .accessibilityIdentifier("chat-photo")
+                Button { pickerTaps += 1; showPollSheet = true } label: {
+                    Image(systemName: "chart.bar.fill")
+                        .font(.system(size: 18, weight: .bold))
+                        .foregroundStyle(Hue.grape.text)
+                        .frame(width: 48, height: 48)
+                        .background(Circle().fill(Theme.field))
+                }
+                .buttonStyle(.squishIcon)
+                .disabled(sending || preparingPhoto || session.currentBubble == nil)
+                .accessibilityLabel(Text("Poll"))
+                .accessibilityIdentifier("chat-poll")
                 MentionTextView(model: composerModel, placeholder: String(localized: "Message"))
                     .overlay(alignment: .topLeading) {
                         if composerModel.text.isEmpty {
@@ -733,6 +833,19 @@ struct ChatView: View {
         }
     }
 
+    private func vote(_ poll: Poll, _ option: UUID) {
+        Interaction.toggle.play()
+        Task { await model.vote(poll, option: option, me: session.userID) }
+    }
+
+    /// "Close poll": the creator, while it is open.
+    private func canClose(_ poll: Poll) -> Bool { poll.creatorId == session.userID && !poll.isClosed }
+
+    private func closePollAction(_ poll: Poll?) -> (() -> Void)? {
+        guard let poll, canClose(poll) else { return nil }
+        return { pendingClose = poll }
+    }
+
     private func react(_ message: ChatMessage, _ kind: ReactionKind) {
         Task { await model.react(message, kind, me: session.userID) }
     }
@@ -757,6 +870,8 @@ private struct ChatMessageMenu: ViewModifier {
     var message: ChatMessage
     var isMine: Bool
     var onReact: (ReactionKind) -> Void
+    /// The poll's creator, while it is open.
+    var onClosePoll: (() -> Void)? = nil
     var onDelete: () -> Void
 
     func body(content: Content) -> some View {
@@ -765,6 +880,12 @@ private struct ChatMessageMenu: ViewModifier {
         } else if isMine {
             content.contextMenu {
                 ReactSubmenu(onPick: onReact)
+                if let onClosePoll {
+                    Button(action: onClosePoll) {
+                        Label("Close poll", systemImage: "lock")
+                    }
+                    .accessibilityIdentifier("poll-close")
+                }
                 Button(role: .destructive, action: onDelete) {
                     Label("Delete message", systemImage: "trash")
                 }
@@ -1068,6 +1189,11 @@ struct MessageRow: View {
     var onPhotoTap: (URL) -> Void = { _ in }
     /// Reaction chips under the message, read as part of the message.
     var reactions: [ReactionSummary] = []
+    /// A poll message with its poll loaded shows the poll card (until then, the question as text).
+    var poll: Poll? = nil
+    var pollTally: PollTally? = nil
+    var onVote: (UUID) -> Void = { _ in }
+    var onShowVotes: () -> Void = {}
     @Environment(\.openURL) private var openURL
     @ScaledMetric(relativeTo: .body) private var photoSide: CGFloat = 220
 
@@ -1088,10 +1214,38 @@ struct MessageRow: View {
     /// Someone else's message that mentions the reader: a grape bar on its leading edge and "… mentioned you".
     var mentionsMe: Bool { !isMine && !message.isDeleted && Mentions.mentions(message.mentions ?? [], user: me) }
 
+    /// The poll card replaces the text bubble once the poll is loaded.
+    private var pollCard: (Poll, PollTally)? {
+        guard !message.isDeleted, let poll, let pollTally else { return nil }
+        return (poll, pollTally)
+    }
+
     var body: some View {
+        if pollCard != nil {
+            row.accessibilityElement(children: .contain)
+                .accessibilityIdentifier("message-\(message.id.uuidString)")
+        } else {
+            row
+                // One element per message; the photo and the links inside stay reachable as actions.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: accessibilityText))
+                .accessibilityActions {
+                    if let photoURL, !message.isDeleted {
+                        Button { onPhotoTap(photoURL) } label: { Text("Open photo", comment: "VoiceOver action on a chat message with a photo") }
+                    }
+                    ForEach(message.isDeleted ? [] : Linkify.urls(in: message.content), id: \.self) { url in
+                        Button { openURL(url) } label: { Text(verbatim: url.host() ?? url.absoluteString) }
+                    }
+                }
+                .accessibilityIdentifier("message-\(message.id.uuidString)")
+        }
+    }
+
+    private var row: some View {
         let hue = Hue.forID(message.senderId)
-        HStack(alignment: .bottom, spacing: 8) {
-            if isMine { Spacer(minLength: 56) }
+        let card = pollCard
+        return HStack(alignment: .bottom, spacing: 8) {
+            if isMine && card == nil { Spacer(minLength: 56) }
             if !isMine {
                 if endsGroup { AvatarView(user: message.sender, size: 30) } else { Color.clear.frame(width: 30, height: 1) }
             }
@@ -1111,6 +1265,9 @@ struct MessageRow: View {
                         .padding(.vertical, 10)
                         .overlay(bubbleShape.strokeBorder(Theme.hairline, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
                         .accessibilityIdentifier("chat-deleted")
+                } else if let card {
+                    PollCard(poll: card.0, tally: card.1, isMine: isMine, bubbleHue: bubbleHue, senderHue: hue,
+                             tail: endsGroup, onVote: onVote, onShowVotes: onShowVotes)
                 } else if message.imagePath != nil || !message.content.isEmpty {
                     bubble(senderHue: hue)
                         .overlay(alignment: .leading) {
@@ -1126,21 +1283,9 @@ struct MessageRow: View {
                         .padding(.horizontal, 6)
                 }
             }
-            if !isMine { Spacer(minLength: 56) }
+            if !isMine && card == nil { Spacer(minLength: 56) }
         }
         .padding(.top, showAuthor ? 8 : 0)
-        // One element per message; the photo and the links inside stay reachable as actions.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: accessibilityText))
-        .accessibilityActions {
-            if let photoURL, !message.isDeleted {
-                Button { onPhotoTap(photoURL) } label: { Text("Open photo", comment: "VoiceOver action on a chat message with a photo") }
-            }
-            ForEach(message.isDeleted ? [] : Linkify.urls(in: message.content), id: \.self) { url in
-                Button { openURL(url) } label: { Text(verbatim: url.host() ?? url.absoluteString) }
-            }
-        }
-        .accessibilityIdentifier("message-\(message.id.uuidString)")
     }
 
     private var bubbleShape: UnevenRoundedRectangle { ChatBubbleStyle.shape(isMine: isMine, tail: endsGroup) }

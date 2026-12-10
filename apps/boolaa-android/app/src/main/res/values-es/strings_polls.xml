@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Polls in chat (docs/boolaa-spec.md "Polls", strings table; 20261210100000_chat_polls.sql). -->
+<resources>
+    <string name="poll_button">Encuesta</string>
+    <string name="poll_new_title">Nueva encuesta</string>
+    <string name="poll_question">Pregunta</string>
+    <string name="poll_question_placeholder">Pregunta algo…</string>
+    <string name="poll_options">Opciones</string>
+    <string name="poll_option_placeholder">Opción %1$d</string>
+    <string name="poll_remove_option">Quitar la opción %1$d</string>
+    <string name="poll_multiple">Permitir varias respuestas</string>
+    <string name="poll_send">Enviar encuesta</string>
+    <string name="poll_label">Encuesta</string>
+    <string name="poll_label_multiple">Varias respuestas</string>
+    <string name="poll_label_closed">Cerrada</string>
+    <string name="poll_closed">Encuesta cerrada</string>
+    <string name="poll_no_votes">Aún no hay votos</string>
+    <string name="poll_close">Cerrar encuesta</string>
+    <string name="poll_close_confirm_title">¿Cerrar esta encuesta?</string>
+    <string name="poll_close_confirm_body">Nadie podrá votar después. Los resultados se quedan.</string>
+    <string name="poll_votes_title">Votos</string>
+    <string name="poll_no_votes_option">Sin votos</string>
+    <string name="poll_you">Tú</string>
+    <string name="poll_selected">Seleccionado</string>
+    <string name="poll_show_voters">Ver quién votó</string>
+    <string name="error_invalid_poll">Una encuesta necesita una pregunta y al menos dos opciones distintas.</string>
+    <string name="error_poll_closed">Esta encuesta está cerrada.</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%d voto</item>
+        <item quantity="many">%d de votos</item>
+        <item quantity="other">%d votos</item>
+    </plurals>
+    <plurals name="poll_option_a11y">
+        <item quantity="one">%1$s, %2$d voto, %3$d por ciento</item>
+        <item quantity="many">%1$s, %2$d de votos, %3$d por ciento</item>
+        <item quantity="other">%1$s, %2$d votos, %3$d por ciento</item>
+    </plurals>
+</resources>

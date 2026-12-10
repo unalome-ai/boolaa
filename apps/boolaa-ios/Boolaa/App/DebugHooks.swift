@@ -24,6 +24,8 @@ import Foundation
 ///                                          in the banner area turns it on and off
 ///     -UITestCheer joined                  Home plays the "You're in" cheer once (screenshots)
 ///     -UITestOpen mascots                  a sheet with the four mascot expressions (screenshots)
+///     -UITestOpen poll                     opens the chat with the "New poll" sheet (screenshots)
+///     -UITestChatMessage <message id>      with -UITestOpen chat|poll: the chat opens on this message, as from search
 ///     -UITestCamera fixture|denied         the simulator has no camera: photo slots offer "Take photo" anyway;
 ///                                          `fixture` feeds a stand-in photo through the camera path,
 ///                                          `denied` shows the camera-denied message (CameraCapture)
@@ -34,6 +36,8 @@ import Foundation
 enum DebugHooks {
     /// `-UITestCheer` fires once per launch.
     @MainActor static var cheerConsumed = false
+    /// `-UITestOpen poll` opens the "New poll" sheet once per launch.
+    @MainActor static var pollSheetConsumed = false
 
     @MainActor
     static func applyAutoLogin(session: SessionStore) async {

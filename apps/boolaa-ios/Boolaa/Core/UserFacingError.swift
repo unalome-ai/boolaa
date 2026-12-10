@@ -14,7 +14,7 @@ enum UserFacingError: Equatable, Sendable, CaseIterable {
         .oauthFailed, .accountSuspended, .userBanned, .invalidEmail, .imageTooLarge, .imageUnsupported,
         .tooManyInviteAttempts, .ownerOnlyRotate, .ownerOnlyAction, .chatMessageGone, .exportRateLimited,
         .itemGone, .itemNotAvailable, .alreadyRequested, .cannotRequestOwn, .requestNoteTooLong, .requestGone,
-        .requestDecided, .nothingPicked, .invalidExpiry, .tooManyMentions, .tooManyFeedback,
+        .requestDecided, .nothingPicked, .invalidExpiry, .tooManyMentions, .tooManyFeedback, .invalidPoll, .pollClosed,
     ]
 
     case invalidInviteCode
@@ -84,6 +84,10 @@ enum UserFacingError: Equatable, Sendable, CaseIterable {
     case tooManyMentions
     // Send feedback (20261207100000_feedback.sql): more than 10 in an hour (54000).
     case tooManyFeedback
+    // Polls (20261210100000_chat_polls.sql). "poll not found", "invalid poll vote" and "only the poll creator can
+    // close it" stay generic.
+    case invalidPoll
+    case pollClosed
 
     /// Classifies any error thrown by the SDK or by URLSession.
     static func classify(_ error: any Error) -> UserFacingError {
@@ -143,6 +147,10 @@ enum UserFacingError: Equatable, Sendable, CaseIterable {
             ("invalid expiry", .invalidExpiry),
             ("too many mentions", .tooManyMentions),
             ("too many feedback", .tooManyFeedback),
+            // "invalid poll vote" contains "invalid poll": matched first, as the generic error.
+            ("invalid poll vote", .generic),
+            ("invalid poll", .invalidPoll),
+            ("poll closed", .pollClosed),
             ("invalid invite code", .invalidInviteCode),
             ("too many attempts", .tooManyInviteAttempts),
             ("only the owner can change the invite code", .ownerOnlyRotate),
@@ -279,6 +287,8 @@ enum UserFacingError: Equatable, Sendable, CaseIterable {
         case .invalidExpiry: "Pick a time in the next 14 days."
         case .tooManyMentions: "You can mention up to 10 people in one message."
         case .tooManyFeedback: "You've sent a lot of feedback in the last hour. Try again later."
+        case .invalidPoll: "A poll needs a question and at least two different options."
+        case .pollClosed: "This poll is closed."
         }
     }
 }

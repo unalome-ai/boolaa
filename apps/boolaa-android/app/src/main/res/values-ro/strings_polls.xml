@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Polls in chat (docs/boolaa-spec.md "Polls", strings table; 20261210100000_chat_polls.sql). -->
+<resources>
+    <string name="poll_button">Sondaj</string>
+    <string name="poll_new_title">Sondaj nou</string>
+    <string name="poll_question">Întrebare</string>
+    <string name="poll_question_placeholder">Întreabă ceva…</string>
+    <string name="poll_options">Variante</string>
+    <string name="poll_option_placeholder">Varianta %1$d</string>
+    <string name="poll_remove_option">Șterge varianta %1$d</string>
+    <string name="poll_multiple">Permite mai multe răspunsuri</string>
+    <string name="poll_send">Trimite sondajul</string>
+    <string name="poll_label">Sondaj</string>
+    <string name="poll_label_multiple">Mai multe răspunsuri</string>
+    <string name="poll_label_closed">Închis</string>
+    <string name="poll_closed">Sondaj închis</string>
+    <string name="poll_no_votes">Niciun vot încă</string>
+    <string name="poll_close">Închide sondajul</string>
+    <string name="poll_close_confirm_title">Închizi sondajul?</string>
+    <string name="poll_close_confirm_body">Nimeni nu mai poate vota după asta. Rezultatele rămân.</string>
+    <string name="poll_votes_title">Voturi</string>
+    <string name="poll_no_votes_option">Niciun vot</string>
+    <string name="poll_you">Tu</string>
+    <string name="poll_selected">Selectat</string>
+    <string name="poll_show_voters">Vezi cine a votat</string>
+    <string name="error_invalid_poll">Un sondaj are nevoie de o întrebare și cel puțin două variante diferite.</string>
+    <string name="error_poll_closed">Sondajul e închis.</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%d vot</item>
+        <item quantity="few">%d voturi</item>
+        <item quantity="other">%d de voturi</item>
+    </plurals>
+    <plurals name="poll_option_a11y">
+        <item quantity="one">%1$s, %2$d vot, %3$d la sută</item>
+        <item quantity="few">%1$s, %2$d voturi, %3$d la sută</item>
+        <item quantity="other">%1$s, %2$d de voturi, %3$d la sută</item>
+    </plurals>
+</resources>

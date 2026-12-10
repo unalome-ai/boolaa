@@ -166,7 +166,12 @@ struct MainShellView: View {
         appliedDebugHooks = true
         if let tab = DebugHooks.initialTab { router.tab = tab }
         switch DebugHooks.initialOpen {
-        case "chat": router.open(.chat)
+        case "chat", "poll":
+            #if DEBUG
+            // -UITestChatMessage <id>: the chat opens on this message (screenshots of a poll in a busy chat).
+            if let id = DebugHooks.string("UITestChatMessage").flatMap(UUID.init(uuidString:)) { router.chatJump = id }
+            #endif
+            router.open(.chat)
         case "links": router.open(.links)
         case "profile", "blocked", "deleteAccount", "security", "notifications", "exportData": router.showProfile = true
         case "report": Task { await openDebugReport() }

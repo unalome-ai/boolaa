@@ -140,9 +140,12 @@ struct ChatMessage: Codable, Identifiable, Hashable, Sendable {
     /// `chat_messages.mentions` (docs/boolaa-spec.md, "Mentions"): always taken from the server row. nil in rows
     /// cached before mentions existed.
     var mentions: [MentionSpan]? = nil
+    /// `chat_messages.kind`: "poll" for a poll (docs/boolaa-spec.md, "Polls"), "text" otherwise. nil in rows
+    /// cached before polls existed.
+    var kind: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, content, sender, mentions
+        case id, content, sender, mentions, kind
         case bubbleId = "bubble_id"
         case senderId = "sender_id"
         case createdAt = "created_at"

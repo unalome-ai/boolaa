@@ -49,6 +49,8 @@ data class SearchHit(
     val createdAt: java.time.Instant,
     val eventAt: java.time.Instant?,
     val matchedWords: List<String>,
+    /** A chat hit that is a poll: shown with 📊 before the question ([SearchRules.markPolls]). */
+    val isPoll: Boolean = false,
 )
 
 object SearchRules {
@@ -56,6 +58,13 @@ object SearchRules {
     const val MIN_QUERY_LENGTH = 2
     const val LIMIT = 30
     const val DEBOUNCE_MS = 300L
+
+    /** Chat hits whose id is in [pollIds] become polls (search_bubble doesn't return the message kind). */
+    fun markPolls(hits: List<SearchHit>, pollIds: Set<String>): List<SearchHit> =
+        if (pollIds.isEmpty()) hits else hits.map { if (it.kind == SearchKind.CHAT_MESSAGE && it.id in pollIds) it.copy(isPoll = true) else it }
+
+    /** Ids of the chat hits (to ask which are polls). */
+    fun chatIds(hits: List<SearchHit>): List<String> = hits.filter { it.kind == SearchKind.CHAT_MESSAGE }.map { it.id }
 
     fun canSearch(query: String): Boolean = query.trim().length >= MIN_QUERY_LENGTH
 

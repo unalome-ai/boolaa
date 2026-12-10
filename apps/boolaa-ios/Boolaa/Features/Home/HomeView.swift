@@ -387,9 +387,9 @@ struct FeedCard: View {
         }
     }
 
-    /// A photo without a caption shows the "Photo" label.
+    /// A photo without a caption shows the "Photo" label; a poll shows its question with 📊 in front.
     static func messageTitle(_ m: ChatMessage) -> String {
-        m.content.nilIfEmpty ?? (m.imagePath != nil ? String(localized: "Photo", comment: "Home card / chat preview for a photo message without a caption") : "")
+        m.previewText.nilIfEmpty ?? (m.imagePath != nil ? String(localized: "Photo", comment: "Home card / chat preview for a photo message without a caption") : "")
     }
 
     private var subtitle: String? {

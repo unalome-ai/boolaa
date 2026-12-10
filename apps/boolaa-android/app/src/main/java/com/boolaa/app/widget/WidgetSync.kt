@@ -85,7 +85,7 @@ class WidgetSync(
                     bubbleName = name,
                     unread = unread.await().firstOrNull { it.bubbleId == bubbleId }?.unreadCount ?: 0,
                     message = messages.await().filterNot { it.isDeleted }.maxByOrNull { it.createdAt }?.let {
-                        WidgetSnapshot.Message(nameOf(it.sender), it.content, it.imagePath != null && it.content.isBlank(), it.createdAt.toEpochMilli())
+                        WidgetSnapshot.Message(nameOf(it.sender), com.boolaa.app.core.PollRules.preview(it), it.imagePath != null && it.content.isBlank(), it.createdAt.toEpochMilli())
                     },
                     events = events.await().map { WidgetSnapshot.Event(it.title, it.datetime.toEpochMilli(), it.location, it.rsvpList.size) },
                     requests = requests.await().filterNot { me in it.approverIds }.map { nameOf(it.user) },

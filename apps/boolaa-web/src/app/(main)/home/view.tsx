@@ -23,6 +23,7 @@ import { useTranslations } from "next-intl";
 import { useFormat } from "@/i18n/format";
 import { PushCard } from "@/components/notification-settings";
 import { LoadError, StaleNotice, useCachedState, useResilientLoad } from "@/components/offline";
+import { POLL_PREFIX } from "@/lib/polls";
 
 type FeedItem = {
   key: string;
@@ -41,7 +42,7 @@ const LIMIT = 5;
 const KIND_HUE: Record<FeedItem["kind"], Hue> = { chat: "grape", food: "tangerine", market: "mint", event: "coral", link: "sky" };
 
 type FeedData = {
-  chat: (Pick<Row<"chat_messages">, "id" | "content" | "image_path" | "created_at"> & { sender: Author | null })[];
+  chat: (Pick<Row<"chat_messages">, "id" | "content" | "image_path" | "created_at" | "kind"> & { sender: Author | null })[];
   food: (Pick<Row<"food_posts">, "id" | "image" | "description" | "created_at" | "expires_at" | "availability"> & { user: Author | null })[];
   market: (Pick<Row<"market_items">, "id" | "image" | "title" | "status" | "created_at"> & { owner: Author | null })[];
   events: (Pick<Row<"events">, "id" | "title" | "datetime" | "location" | "rsvp_list" | "created_at"> & {
@@ -73,7 +74,7 @@ export default function HomePage() {
       // Chat is one card: the newest message, with the unread count on it.
       supabase
         .from("chat_messages")
-        .select(`id, content, image_path, created_at, sender:users!sender_id(${AUTHOR})`)
+        .select(`id, content, image_path, created_at, kind, sender:users!sender_id(${AUTHOR})`)
         .eq("bubble_id", bubble.id)
         .is("deleted_at", null)
         .order("created_at", { ascending: false })
@@ -193,7 +194,7 @@ export default function HomePage() {
       icon: <MessagesSquare size={22} strokeWidth={2.4} />,
       author: m.sender,
       badge: unread,
-      body: <p className="line-clamp-3 font-display text-[17px] font-bold wrap-anywhere">{m.content || (m.image_path ? `📷 ${t("chat.photo")}` : "")}</p>,
+      body: <p className="line-clamp-3 font-display text-[17px] font-bold wrap-anywhere">{m.kind === "poll" ? `${POLL_PREFIX}${m.content}` : m.content || (m.image_path ? `📷 ${t("chat.photo")}` : "")}</p>,
     })),
     ...data.food.filter((f) => foodVisible(f, fmt.now.getTime())).map((f) => ({
       key: `food-${f.id}`,

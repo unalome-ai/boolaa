@@ -383,7 +383,8 @@ fun FeedCard(item: FeedItem, modifier: Modifier = Modifier, unread: Int = 0, onC
         is FeedItem.Link -> BoolaaIcons.Link to R.string.feed_kind_link
     }
     val title = when (item) {
-        is FeedItem.Message -> if (item.message.isPhotoOnly) stringResource(R.string.chat_photo) else item.message.content
+        is FeedItem.Message -> if (item.message.isPhotoOnly) stringResource(R.string.chat_photo)
+            else com.boolaa.app.core.PollRules.preview(item.message)
         is FeedItem.Food -> item.post.description?.takeIf { it.isNotBlank() } ?: stringResource(R.string.feed_new_food_post)
         is FeedItem.Market -> item.item.title
         is FeedItem.Event -> item.event.title

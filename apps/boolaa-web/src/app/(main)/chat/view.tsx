@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
-import { ArrowUp, Camera, Clock, ImagePlus, Trash2, TriangleAlert, X } from "lucide-react";
+import { ArrowUp, Camera, Clock, ImagePlus, Lock, Trash2, TriangleAlert, X } from "lucide-react";
 import { hueClass, hueFor, type Hue } from "@/lib/hue";
 import { Orb, companionsFor } from "@/components/orb";
 import { SafetyMenu } from "@/components/safety";
@@ -40,6 +40,8 @@ import { draftToMessage, mentionsReader, messageParts, parseMentions, type Candi
 import { useReactions } from "@/lib/reactions";
 import { ReactionChips, ReactionPicker } from "@/components/reactions";
 import { HIGHLIGHT_EVENT, aroundWindow, type HighlightDetail } from "@/lib/search";
+import { POLL_PREFIX, usePolls, type Poll } from "@/lib/polls";
+import { PollButton, PollCard, PollSheet, PollVotesSheet } from "@/components/polls";
 
 /** Scrolled this close to the top, the next older page loads. */
 const TOP_THRESHOLD = 160;
@@ -58,6 +60,7 @@ export default function ChatPage() {
   const t = useTranslations("chat");
   const ts = useTranslations("search");
   const tc = useTranslations("common");
+  const tp = useTranslations("polls");
   const errorText = useErrorText();
   const fmt = useFormat();
   // The last view (newest page) shows at once, also offline; the history load refreshes it.
@@ -101,6 +104,14 @@ export default function ChatPage() {
   const pending = useMemo(() => pendingFor(outbox, bubble.id, messages ?? []), [outbox, bubble.id, messages]);
   const reactions = useReactions({ supabase, bubbleId: bubble.id, type: "chat_message", targetIds: liveIds, userId, onError: (e) => setError(errorText(e)) });
   const { bind: bindReactions, reload: reloadReactions, dropTarget } = reactions;
+  // Polls (docs/boolaa-spec.md, "Polls"): loaded for the poll messages held, live on this channel.
+  const pollMessageIds = useMemo(() => (messages ?? []).filter((m) => !m.deleted_at && m.kind === "poll").map((m) => m.id), [messages]);
+  const polls = usePolls({ supabase, bubbleId: bubble.id, messageIds: pollMessageIds, userId, onError: (e) => setError(errorText(e)) });
+  const { bind: bindPolls, reload: reloadPolls, dropMessage: dropPoll } = polls;
+  const [pollSheet, setPollSheet] = useState(false);
+  const [votesFor, setVotesFor] = useState<Poll | null>(null);
+  const [confirmClose, setConfirmClose] = useState<Poll | null>(null);
+  const [closing, setClosing] = useState(false);
   // A message opened from search (docs/boolaa-spec.md, "Search"): scrolled to and highlighted once rendered.
   const [jumpTo, setJumpTo] = useState<string | null>(null);
   const lastJump = useRef<{ id: string; at: number } | null>(null);
@@ -219,15 +230,17 @@ export default function ChatPage() {
     const filter = `bubble_id=eq.${bubble.id}`;
     const onRow = (payload: { new: unknown }) => {
       const row = payload.new as Row<"chat_messages">;
-      if (row.deleted_at) dropTarget(row.id); // a deleted message loses its reactions
-      else spansSeen.current(parseMentions(row.mentions).map((m) => m.user_id));
+      if (row.deleted_at) {
+        dropTarget(row.id); // a deleted message loses its reactions (and its poll)
+        dropPoll(row.id);
+      } else spansSeen.current(parseMentions(row.mentions).map((m) => m.user_id));
       merge([{ ...row, sender: null }]);
     };
     const unsubscribe = liveChannel(
       supabase,
       `chat:${bubble.id}`,
       (ch) =>
-        bindReactions(ch)
+        bindPolls(bindReactions(ch))
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter }, onRow)
           .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_messages", filter }, onRow),
       async (ready) => {
@@ -237,6 +250,7 @@ export default function ChatPage() {
         if (!alive) return;
         if (data) merge(data);
         void reloadReactions();
+        void reloadPolls();
         setLive(true);
       },
     );
@@ -245,7 +259,7 @@ export default function ChatPage() {
       alive = false;
       unsubscribe();
     };
-  }, [supabase, bubble.id, page, bindReactions, reloadReactions, dropTarget, generation]);
+  }, [supabase, bubble.id, page, bindReactions, reloadReactions, dropTarget, bindPolls, reloadPolls, dropPoll, generation]);
 
   const loadOlder = useCallback(async () => {
     const el = listRef.current;
@@ -373,7 +387,7 @@ export default function ChatPage() {
     if (newest.sender_id === userId || newest.deleted_at || announced.current === newest.id) return;
     announced.current = newest.id;
     const from = ta("newMessageFrom", { name: newest.sender?.name ?? tc("someone") });
-    const body = newest.content || (newest.image_path ? t("photo") : "");
+    const body = newest.kind === "poll" ? `${POLL_PREFIX}${newest.content}` : newest.content || (newest.image_path ? t("photo") : "");
     setAnnouncement(body ? `${from}: ${body}` : from);
   }, [newest, initialIds, userId, ta, tc, t]);
 
@@ -448,9 +462,27 @@ export default function ChatPage() {
     const gone = (data as { image_path?: string | null } | null)?.image_path;
     void removeChatImage(supabase, gone);
     dropTarget(m.id);
+    dropPoll(m.id);
     setMessages((prev) =>
       mergeMessages(prev ?? [], [{ ...m, content: "", image_path: null, deleted_at: new Date().toISOString() }]),
     );
+  }
+
+  // A poll I just sent: show its message now (the live echo merges by id and adds nothing).
+  async function pollSent(messageId: string) {
+    pinned.current = true;
+    const { data } = await supabase.from("chat_messages").select(`*, sender:users!sender_id(${AUTHOR})`).eq("id", messageId).returns<ChatMessage[]>();
+    if (data?.length) setMessages((prev) => mergeMessages(prev ?? [], data));
+  }
+
+  async function closePoll() {
+    const p = confirmClose;
+    if (!p) return;
+    setClosing(true);
+    const err = await polls.close(p);
+    setClosing(false);
+    setConfirmClose(null);
+    if (err) setError(errorText(err));
   }
 
   const canSend = !!draft.text.trim() || !!photo;
@@ -503,6 +535,7 @@ export default function ChatPage() {
                 const deleted = !!m.deleted_at;
                 const spans = deleted ? [] : parseMentions(m.mentions);
                 const forMe = !mine && mentionsReader(spans, userId);
+                const poll = !deleted && m.kind === "poll" ? polls.polls[m.id] : undefined;
                 return (
                   <li key={m.id} className="space-y-3">
                     {i === divider && (
@@ -532,7 +565,7 @@ export default function ChatPage() {
                           {!grouped && <Avatar name={m.sender?.name} id={m.sender_id} src={m.sender?.avatar} size={30} decorative />}
                         </div>
                       )}
-                      <div className={cx("relative flex max-w-[78%] flex-col", mine ? "items-end" : "items-start")}>
+                      <div className={cx("relative flex max-w-[78%] flex-col", poll && "w-[78%] sm:w-96", mine ? "items-end" : "items-start")}>
                         {/* A message that mentions you: a grape bar on its leading edge, findable while scrolling. */}
                         {forMe && <span aria-hidden data-testid="mention-bar" className="hue-grape absolute inset-y-0 -left-[5px] w-[3px] rounded-full bg-hue" />}
                         {!grouped && (
@@ -554,13 +587,16 @@ export default function ChatPage() {
                             data-hue={mine ? bubbleHue : hueFor(m.sender_id)}
                             className={cx(
                               "overflow-hidden whitespace-pre-wrap wrap-anywhere rounded-[21px] text-[16px] leading-snug",
-                              mine ? cx("msg-mine rounded-br-[6px]", hueClass(bubbleHue), !m.image_path && "msg-gloss") : "msg-other rounded-bl-[6px]",
+                              mine ? cx("msg-mine rounded-br-[6px]", hueClass(bubbleHue), !m.image_path && !poll && "msg-gloss") : "msg-other rounded-bl-[6px]",
                               fresh && "anim-pop",
-                              !m.image_path && "px-4 py-2.5",
+                              !m.image_path && !poll && "px-4 py-2.5",
+                              poll && "w-full whitespace-normal",
                             )}
                             style={fresh ? { transformOrigin: mine ? "bottom right" : "bottom left" } : undefined}
                           >
-                            {m.image_path && (
+                            {poll ? (
+                              <PollCard poll={poll} state={polls} mine={mine} onShowVotes={setVotesFor} />
+                            ) : m.image_path && (
                               <ChatPhoto
                                 path={m.image_path}
                                 label={ta("photoFrom", { name: mine ? tc("you") : (m.sender?.name ?? tc("someone")) })}
@@ -571,7 +607,7 @@ export default function ChatPage() {
                                 }}
                               />
                             )}
-                            {m.content && (
+                            {!poll && m.content && (
                               <div className={cx(m.image_path && "px-4 py-2.5")}>
                                 <MessageText text={m.content} spans={spans} mine={mine} reader={reader} candidates={candidateMap} />
                               </div>
@@ -592,6 +628,18 @@ export default function ChatPage() {
                           )}
                           {!mine && !deleted && (
                             <SafetyMenu type="chat_message" id={m.id} author={m.sender ? { id: m.sender_id, name: m.sender.name } : { id: m.sender_id, name: null }} compact />
+                          )}
+                          {poll && poll.creator_id === userId && !poll.closed_at && (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmClose(poll)}
+                              aria-label={tp("close")}
+                              title={tp("close")}
+                              data-testid="chat-poll-close"
+                              className="press-round flex h-6 w-6 items-center justify-center rounded-full text-muted hover:bg-field hover:text-fg"
+                            >
+                              <Lock size={13} strokeWidth={2.4} />
+                            </button>
                           )}
                           {mine && !deleted && (
                             <button
@@ -689,6 +737,7 @@ export default function ChatPage() {
         >
           <ImagePlus size={22} strokeWidth={2.4} />
         </button>
+        <PollButton onClick={() => setPollSheet(true)} disabled={sending} />
         <MentionComposer
           value={draft}
           onChange={setDraft}
@@ -712,6 +761,19 @@ export default function ChatPage() {
           {sending ? <Spinner className="h-5 w-5" /> : <ArrowUp key={canSend ? "ready" : "idle"} size={22} strokeWidth={3} className={canSend ? "anim-pop" : undefined} />}
         </button>
       </form>
+      <PollSheet open={pollSheet} onClose={() => setPollSheet(false)} hue={bubbleHue} onSent={(id) => void pollSent(id)} />
+      <PollVotesSheet poll={votesFor} state={polls} authors={authors} onClose={() => setVotesFor(null)} />
+      <Modal open={!!confirmClose} onClose={() => setConfirmClose(null)} title={tp("closeConfirmTitle")}>
+        <p className="text-muted">{tp("closeConfirmBody")}</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" className="btn-ghost" onClick={() => setConfirmClose(null)}>
+            {tc("cancel")}
+          </button>
+          <button type="button" className={cx("btn-primary", hueClass(bubbleHue))} data-testid="poll-close-confirm" disabled={closing} onClick={closePoll}>
+            {tp("close")}
+          </button>
+        </div>
+      </Modal>
       <Modal open={!!confirmDelete} onClose={() => setConfirmDelete(null)} title={t("deleteConfirmTitle")}>
         <p className="text-muted">{t("deleteConfirmBody")}</p>
         <div className="mt-5 flex justify-end gap-2">

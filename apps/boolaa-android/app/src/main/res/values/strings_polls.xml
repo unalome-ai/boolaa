@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Polls in chat (docs/boolaa-spec.md "Polls", strings table; 20261210100000_chat_polls.sql). -->
+<resources>
+    <string name="poll_button">Poll</string>
+    <string name="poll_new_title">New poll</string>
+    <string name="poll_question">Question</string>
+    <string name="poll_question_placeholder">Ask something…</string>
+    <string name="poll_options">Options</string>
+    <string name="poll_option_placeholder">Option %1$d</string>
+    <string name="poll_remove_option">Remove option %1$d</string>
+    <string name="poll_multiple">Allow multiple answers</string>
+    <string name="poll_send">Send poll</string>
+    <string name="poll_label">Poll</string>
+    <string name="poll_label_multiple">Multiple answers</string>
+    <string name="poll_label_closed">Closed</string>
+    <string name="poll_closed">Poll closed</string>
+    <string name="poll_no_votes">No votes yet</string>
+    <string name="poll_close">Close poll</string>
+    <string name="poll_close_confirm_title">Close this poll?</string>
+    <string name="poll_close_confirm_body">No one can vote after that. The results stay.</string>
+    <string name="poll_votes_title">Votes</string>
+    <string name="poll_no_votes_option">No votes</string>
+    <string name="poll_you">You</string>
+    <string name="poll_selected">Selected</string>
+    <string name="poll_show_voters">Show who voted</string>
+    <string name="error_invalid_poll">A poll needs a question and at least two different options.</string>
+    <string name="error_poll_closed">This poll is closed.</string>
+    <plurals name="poll_votes">
+        <item quantity="one">%d vote</item>
+        <item quantity="other">%d votes</item>
+    </plurals>
+    <plurals name="poll_option_a11y">
+        <item quantity="one">%1$s, %2$d vote, %3$d percent</item>
+        <item quantity="other">%1$s, %2$d votes, %3$d percent</item>
+    </plurals>
+</resources>

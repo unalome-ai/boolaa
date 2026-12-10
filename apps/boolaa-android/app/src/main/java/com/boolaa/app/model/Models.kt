@@ -117,8 +117,17 @@ data class ChatMessage(
     @SerialName("deleted_at") val deletedAt: Timestamp? = null,
     /** Where the text mentions members (docs/boolaa-spec.md "Mentions"): code-point spans, always taken from the server row. */
     val mentions: List<MentionSpan> = emptyList(),
+    /** `'text'` or `'poll'` (docs/boolaa-spec.md "Polls": a poll is a message whose content is the question). */
+    val kind: String = KIND_TEXT,
 ) {
     val isDeleted: Boolean get() = deletedAt != null
+    /** A poll message that still stands (a deleted poll is the usual placeholder). */
+    val isPoll: Boolean get() = kind == KIND_POLL && !isDeleted
+
+    companion object {
+        const val KIND_TEXT = "text"
+        const val KIND_POLL = "poll"
+    }
     /** A photo without a caption (Home shows the "Photo" label). */
     val isPhotoOnly: Boolean get() = !isDeleted && imagePath != null && content.isBlank()
 }
